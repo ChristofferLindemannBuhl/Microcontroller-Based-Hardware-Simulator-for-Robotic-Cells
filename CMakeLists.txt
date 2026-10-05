@@ -60,6 +60,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/menu.c
     Core/Src/controller.c
     Core/Src/plc_io.c
+    Core/Src/camera.c
+    Core/Src/door.c
+    Core/Src/gripper.c
 
 )
 

@@ -11,8 +11,8 @@
 #include "controller.h"
 #include "adc.h"
 #include "menu.h"
-#include <stdio.h>
-#include "cmsis_os.h"
+#include "program_run.h"
+#include "cmsis_os2.h"
 
 
 /* Private variables ---------------------------------------------------------*/
@@ -100,6 +100,7 @@ void Controller_Process(void)
         if (!active_screen)
         {
             active_screen = 1;
+            ProgramRun_Start((ProgramId_t)item_selected);
             update_needed = 1;
         }
     }
@@ -110,6 +111,7 @@ void Controller_Process(void)
         // Push LEFT: Go back to main menu (Only if currently inside an item screen)
         if (active_screen)
         {
+            ProgramRun_Stop();
             active_screen = 0;
             update_needed = 1;
         }

@@ -19,15 +19,17 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "FreeRTOS.h"
+#include "cmsis_os2.h"
 #include "task.h"
 #include "main.h"
-#include "cmsis_os.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "controller.h"
 #include "menu.h"
 #include "plc_io.h"
+#include "program_run.h"
+#include "programs.h"
 
 /* USER CODE END Includes */
 
@@ -48,6 +50,8 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
+static volatile ProgramId_t program_selected = PROGRAM_GRIPPER;
+static volatile uint8_t program_needs_init = 1;
 
 /* USER CODE END Variables */
 /* Definitions for ControllerTask */
@@ -71,6 +75,13 @@ const osThreadAttr_t PlcIoTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityAboveNormal,
 };
+/* Definitions for ProgramRunTask */
+osThreadId_t ProgramRunTaskHandle;
+const osThreadAttr_t ProgramRunTask_attributes = {
+  .name = "ProgramRunTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
 /* Definitions for MenuQueue */
 osMessageQueueId_t MenuQueueHandle;
 const osMessageQueueAttr_t MenuQueue_attributes = {
@@ -90,6 +101,7 @@ const osSemaphoreAttr_t ssd1306_dma_sem_attributes = {
 void StartControllerTask(void *argument);
 void StartMenuTask(void *argument);
 void StartPlcIoTask(void *argument);
+void StartProgramRunTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -136,6 +148,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of PlcIoTask */
   PlcIoTaskHandle = osThreadNew(StartPlcIoTask, NULL, &PlcIoTask_attributes);
+
+  /* creation of ProgramRunTask */
+  ProgramRunTaskHandle = osThreadNew(StartProgramRunTask, NULL, &ProgramRunTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -206,8 +221,88 @@ void StartPlcIoTask(void *argument)
   /* USER CODE END StartPlcIoTask */
 }
 
+/* USER CODE BEGIN Header_StartProgramRunTask */
+/**
+* @brief Function implementing the ProgramRunTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartProgramRunTask */
+void StartProgramRunTask(void *argument)
+{
+  /* USER CODE BEGIN StartProgramRunTask */
+  (void)argument;
+
+  if (osThreadSuspend(osThreadGetId()) != osOK) {
+    Error_Handler();
+  }
+
+  /* Infinite loop */
+  for(;;)
+  {
+    if (program_needs_init) {
+      switch (program_selected) {
+        case PROGRAM_GRIPPER:
+          Gripper_Init();
+          break;
+        case PROGRAM_DOOR:
+          Door_Init();
+          break;
+        case PROGRAM_CAMERA:
+          Camera_Init();
+          break;
+        default:
+          Error_Handler();
+          break;
+      }
+      program_needs_init = 0;
+    }
+
+    switch (program_selected) {
+      case PROGRAM_GRIPPER:
+        Gripper_Process();
+        break;
+      case PROGRAM_DOOR:
+        Door_Process();
+        break;
+      case PROGRAM_CAMERA:
+        Camera_Process();
+        break;
+      default:
+        Error_Handler();
+        break;
+    }
+
+    osDelay(10);
+  }
+  /* USER CODE END StartProgramRunTask */
+}
+
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 
-/* USER CODE END Application */
+void ProgramRun_Start(ProgramId_t program)
+{
+  if (program < PROGRAM_GRIPPER || program > PROGRAM_CAMERA ||
+      ProgramRunTaskHandle == NULL) {
+    Error_Handler();
+    return;
+  }
 
+  program_selected = program;
+  program_needs_init = 1;
+
+  if (osThreadResume(ProgramRunTaskHandle) != osOK) {
+    Error_Handler();
+  }
+}
+
+void ProgramRun_Stop(void)
+{
+  if (ProgramRunTaskHandle == NULL ||
+      osThreadSuspend(ProgramRunTaskHandle) != osOK) {
+    Error_Handler();
+  }
+}
+
+/* USER CODE END Application */
