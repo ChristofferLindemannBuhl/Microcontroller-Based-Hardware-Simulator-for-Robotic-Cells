@@ -76,6 +76,11 @@ osMessageQueueId_t MenuQueueHandle;
 const osMessageQueueAttr_t MenuQueue_attributes = {
   .name = "MenuQueue"
 };
+/* Definitions for ssd1306_dma_sem */
+osSemaphoreId_t ssd1306_dma_semHandle;
+const osSemaphoreAttr_t ssd1306_dma_sem_attributes = {
+  .name = "ssd1306_dma_sem"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -101,6 +106,10 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
+
+  /* Create the semaphores(s) */
+  /* creation of ssd1306_dma_sem */
+  ssd1306_dma_semHandle = osSemaphoreNew(1, 1, &ssd1306_dma_sem_attributes);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */

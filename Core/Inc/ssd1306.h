@@ -173,6 +173,13 @@ void ssd1306_Polyline(const SSD1306_VERTEX *par_vertex, uint16_t par_size, SSD13
 void ssd1306_DrawRectangle(uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2, SSD1306_COLOR color);
 void ssd1306_FillRectangle(uint8_t x1, uint8_t y1, uint8_t x2, uint8_t y2, SSD1306_COLOR color);
 
+// Private functions using DMA
+void ssd1306_DMA_TransferEndCallback(void);
+/* Call before drawing to avoid modifying the framebuffer during an active transfer. */
+void ssd1306_WaitForDMA(void);
+/* Starts transmitting the current framebuffer using DMA. */
+HAL_StatusTypeDef ssd1306_UpdateScreenDMA(void);
+
 /**
  * @brief Invert color of pixels in rectangle (include border)
  * 
