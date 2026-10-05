@@ -11,14 +11,15 @@
 #ifndef CONTROLLER_H
 #define CONTROLLER_H
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include "main.h"
-
 void Controller_Init(void);
 void Controller_Process(void);
+uint8_t Controller_TakeButtonEvent(void);
 
 #ifdef __cplusplus
 }

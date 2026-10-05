@@ -19,6 +19,27 @@
 static uint16_t adc_buffer[2];
 static uint32_t raw_x = 0;
 static uint32_t raw_y = 0;
+static volatile uint8_t controller_button_event_pending;
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if (GPIO_Pin == controller_btn_Pin) {
+        controller_button_event_pending = 1;
+    }
+}
+
+uint8_t Controller_TakeButtonEvent(void)
+{
+    uint8_t event_pending;
+    uint32_t primask = __get_PRIMASK();
+
+    __disable_irq();
+    event_pending = controller_button_event_pending;
+    controller_button_event_pending = 0;
+    __set_PRIMASK(primask);
+
+    return event_pending;
+}
 
 /* State variables owned by the controller */
 int item_selected = 0;
