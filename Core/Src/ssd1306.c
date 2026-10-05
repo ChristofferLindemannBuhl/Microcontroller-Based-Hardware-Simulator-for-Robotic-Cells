@@ -2,6 +2,9 @@
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>  // For memcpy
+#include "FreeRTOS.h"
+#include "semphr.h"
+    
 
 #if defined(SSD1306_USE_I2C)
 
@@ -58,6 +61,9 @@ static uint8_t SSD1306_Buffer[SSD1306_BUFFER_SIZE];
 
 // Screen object
 static SSD1306_t SSD1306;
+
+// DMA Semaphore
+extern SemaphoreHandle_t ssd1306_dma_semHandle;
 
 /* Fills the Screenbuffer with values from a given buffer of a fixed length */
 SSD1306_Error_t ssd1306_FillBuffer(uint8_t* buf, uint32_t len) {
@@ -192,6 +198,59 @@ void ssd1306_UpdateScreen(void) {
     }
 }
 
+void ssd1306_WaitForDMA(void) {
+    xSemaphoreTake(ssd1306_dma_semHandle, portMAX_DELAY);
+    xSemaphoreGive(ssd1306_dma_semHandle);
+}
+
+/* 
+ * Write the screenbuffer to the screen asynchronously using DMA 
+ * This uses Horizontal Addressing Mode to send the buffer in a single transfer.
+ */
+HAL_StatusTypeDef ssd1306_UpdateScreenDMA(void) {
+    // Block the current RTOS task until previous DMA transfer completes
+    xSemaphoreTake(ssd1306_dma_semHandle, portMAX_DELAY);
+
+
+    // Set Column Address window
+    ssd1306_WriteCommand(0x21);
+    ssd1306_WriteCommand(0);
+    ssd1306_WriteCommand(SSD1306_WIDTH - 1);
+
+    // Set Page Address window
+    ssd1306_WriteCommand(0x22);
+    ssd1306_WriteCommand(0);
+    ssd1306_WriteCommand((SSD1306_HEIGHT / 8) - 1);
+
+#if defined(SSD1306_USE_I2C)
+    // 0x40 tells the OLED that a continuous data stream is coming
+    HAL_StatusTypeDef status = HAL_I2C_Mem_Write_DMA(&SSD1306_I2C_PORT, SSD1306_I2C_ADDR, 0x40, 1, SSD1306_Buffer, sizeof(SSD1306_Buffer));
+#elif defined(SSD1306_USE_SPI)
+    HAL_GPIO_WritePin(SSD1306_CS_Port, SSD1306_CS_Pin, GPIO_PIN_RESET); // Select OLED
+    HAL_GPIO_WritePin(SSD1306_DC_Port, SSD1306_DC_Pin, GPIO_PIN_SET);   // Data mode
+    HAL_StatusTypeDef status = HAL_SPI_Transmit_DMA(&SSD1306_SPI_PORT, SSD1306_Buffer, sizeof(SSD1306_Buffer));
+#endif
+
+    if (status != HAL_OK) {
+        xSemaphoreGive(ssd1306_dma_semHandle);
+    }
+    return status;
+}
+
+/* 
+ * DMA Callback hook. This MUST be called from the STM32 HAL Transfer Complete Callback 
+ * (e.g. HAL_I2C_MemTxCpltCallback or HAL_SPI_TxCpltCallback) in your main.c or interrupt file.
+ */
+void ssd1306_DMA_TransferEndCallback(void) {
+#if defined(SSD1306_USE_SPI)
+    // Pull CS high to unselect the OLED after SPI DMA finishes
+    HAL_GPIO_WritePin(SSD1306_CS_Port, SSD1306_CS_Pin, GPIO_PIN_SET); 
+#endif
+    BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+    xSemaphoreGiveFromISR(ssd1306_dma_semHandle, &xHigherPriorityTaskWoken);
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
 /*
  * Draw one pixel in the screenbuffer
  * X => X Coordinate
@@ -214,8 +273,8 @@ void ssd1306_DrawPixel(uint8_t x, uint8_t y, SSD1306_COLOR color) {
 
 /*
  * Draw 1 char to the screen buffer
- * ch       => char om weg te schrijven
- * Font     => Font waarmee we gaan schrijven
+ * ch       => char to write
+ * Font     => Font to write with
  * color    => Black or White
  */
 char ssd1306_WriteChar(char ch, SSD1306_Font_t Font, SSD1306_COLOR color) {

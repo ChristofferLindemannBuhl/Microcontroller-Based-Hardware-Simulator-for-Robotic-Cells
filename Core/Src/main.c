@@ -29,7 +29,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "ssd1306.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -177,6 +177,19 @@ extern UART_HandleTypeDef huart3;
 int _write(int file, char *ptr, int len) {
     HAL_UART_Transmit(&huart3, (uint8_t *)ptr, len, HAL_MAX_DELAY);
     return len;
+}
+
+void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c) {
+    // Check if the interrupt belongs to the I2C port used by the OLED
+    if (hi2c->Instance == hi2c2.Instance) { 
+        ssd1306_DMA_TransferEndCallback();
+    }
+}
+
+void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c) {
+    if (hi2c->Instance == hi2c2.Instance) {
+        ssd1306_DMA_TransferEndCallback();
+    }
 }
 /* USER CODE END 4 */
 
