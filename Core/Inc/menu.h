@@ -11,6 +11,7 @@ void Menu_Init();
 void Menu_Draw(int item_selected);
 void Menu_DrawItemScreen(int item_selected);
 void Menu_SendUpdate(uint8_t screen, int item);
+void Menu_RequestRedraw(void);
 void Menu_Process(void);
 
 #endif // MENU_H
