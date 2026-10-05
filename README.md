@@ -58,7 +58,22 @@ Required tools:
 
 The toolchain file is [`cmake/gcc-arm-none-eabi.cmake`](./cmake/gcc-arm-none-eabi.cmake).
 The project vendors its STM32 HAL, CMSIS, and FreeRTOS sources in `Drivers/`
-and `Middlewares/`.
+and `Middlewares/`. The SSD1306 display driver is organized separately in
+[`Drivers/SSD1306`](./Drivers/SSD1306).
+
+Project-owned code is organized as follows:
+
+```text
+App/
+  Inc/                 # Application and menu headers/assets
+  Src/                 # Controller, menu, PLC I/O, and timing support
+    programs/          # Individual simulation programs
+Drivers/
+  SSD1306/             # SSD1306 driver, fonts, configuration, and tests
+Core/
+  Inc/                 # STM32CubeMX-generated headers
+  Src/                 # STM32CubeMX-generated startup/peripheral code
+```
 
 ## Build
 
@@ -133,7 +148,7 @@ the selected menu index is cast to `ProgramId_t`.
 
 For example, to add a new `Conveyor` program:
 
-1. **Add its module.** Create `Core/Src/conveyor.c` and implement:
+1. **Add its module.** Create `App/Src/programs/conveyor.c` and implement:
 
    ```c
    void Conveyor_Init(void);
@@ -145,25 +160,27 @@ For example, to add a new `Conveyor` program:
    known safe state as appropriate, and avoid blocking calls.
 
 2. **Declare the program API.** Add those prototypes to
-   [`Core/Inc/programs.h`](./Core/Inc/programs.h). If the screen needs to read
+   [`App/Inc/programs.h`](./App/Inc/programs.h). If the screen needs to read
    program state, expose a getter here too; keep the state itself private to
    `conveyor.c`.
 
-3. **Add the menu item and renderer.** In `Core/Inc/menu.h`, increase
-   `NUM_ITEMS`. In `Core/Src/menu.c`, add the item name and icon in the correct
+3. **Add the menu item and renderer.** In [`App/Inc/menu.h`](./App/Inc/menu.h),
+   increase `NUM_ITEMS`. In [`App/Src/menu.c`](./App/Src/menu.c), add the item
+   name and icon in the correct
    position, implement its screen drawing function, and add that function at the
    matching position in `item_screens`. Have the renderer read program state
    through getters. When program state changes, call `Menu_RequestRedraw()` so
    the menu task refreshes the active item screen.
 
 4. **Add the program ID and task dispatch.** Add `PROGRAM_CONVEYOR` at the
-   matching position in [`Core/Inc/program_run.h`](./Core/Inc/program_run.h).
+   matching position in [`App/Inc/program_run.h`](./App/Inc/program_run.h).
    Add calls to `Conveyor_Init()` and `Conveyor_Process()` in the corresponding
    switches in `StartProgramRunTask()` in
    [`Core/Src/freertos.c`](./Core/Src/freertos.c). Keep the ID order aligned
    with the menu item order.
 
-5. **Register the source with CMake.** Add `Core/Src/conveyor.c` to the
+5. **Register the source with CMake.** Add
+   `App/Src/programs/conveyor.c` to the
    `target_sources()` list in [`CMakeLists.txt`](./CMakeLists.txt).
 
 6. **Build and test.** Build the Debug preset, then verify menu selection,
@@ -171,7 +188,7 @@ For example, to add a new `Conveyor` program:
    to the menu. Check that the program leaves PLC outputs in an appropriate
    state when it is no longer active.
 
-Programs can use [`Core/Inc/plc_io.h`](./Core/Inc/plc_io.h) to read or write
+Programs can use [`App/Inc/plc_io.h`](./App/Inc/plc_io.h) to read or write
 channels by number. `PlcIo_ReadInput(1)` returns Input 1 as `0` or `1`, and
 `PlcIo_WriteOutput(1, state)` requests Output 1 off or on. The PLC task applies
 outputs on its next processing cycle; software timing should not be treated as
