@@ -63,6 +63,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Core/Src/camera.c
     Core/Src/door.c
     Core/Src/gripper.c
+    Core/Src/program_timer.c
 
 )
 

@@ -81,11 +81,13 @@ void Menu_Process(void)
 
 void Screen_DrawGripper(void)
 {
+    const char *output1_text = Gripper_GetOutput1() ? "Output1: ON" : "Output1: OFF";
+
     ssd1306_Fill(Black);
     ssd1306_SetCursor(10, 10);
     ssd1306_WriteString("Gripper Status", Font_7x10, White);
     ssd1306_SetCursor(10, 30);
-    ssd1306_WriteString("State: OPEN", Font_7x10, White);
+    ssd1306_WriteString((char *)output1_text, Font_7x10, White);
     ssd1306_SetCursor(10, 50);
     ssd1306_WriteString("Press 'back'", Font_6x8, White);
     //ssd1306_UpdateScreen();
@@ -95,11 +97,13 @@ void Screen_DrawGripper(void)
 
 void Screen_DrawDoor(void)
 {
+    const char *input1_text = Door_GetInput1() ? "Input1: ON" : "Input1: OFF";
+
     ssd1306_Fill(Black);
     ssd1306_SetCursor(10, 10);
     ssd1306_WriteString("Door Control", Font_7x10, White);
     ssd1306_SetCursor(10, 35);
-    ssd1306_WriteString("Locked", Font_7x10, White);
+    ssd1306_WriteString((char *)input1_text, Font_7x10, White);
     ssd1306_SetCursor(10, 50);
     ssd1306_WriteString("Press 'back'", Font_6x8, White);
     //ssd1306_UpdateScreen();
