@@ -37,39 +37,27 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
-# Link directories setup
-target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined library search paths
-    Core/Inc/bitmaps.h
-    Core/Inc/ssd1306_conf.h
-    Core/Inc/ssd1306_fonts.h
-    Core/Inc/ssd1306_tests.h
-    Core/Inc/ssd1306.h
-    Core/Inc/menu.h
-    Core/Inc/controller.h
-    Core/Inc/plc_io.h
-
-)
-
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
-    Core/Src/ssd1306.c
-    Core/Src/ssd1306_fonts.c
-    Core/Src/ssd1306_tests.c
-    Core/Src/menu.c
-    Core/Src/controller.c
-    Core/Src/plc_io.c
-    Core/Src/camera.c
-    Core/Src/door.c
-    Core/Src/gripper.c
-    Core/Src/program_timer.c
+    Drivers/SSD1306/ssd1306.c
+    Drivers/SSD1306/ssd1306_fonts.c
+    Drivers/SSD1306/ssd1306_tests.c
+    App/Src/menu.c
+    App/Src/controller.c
+    App/Src/plc_io.c
+    App/Src/programs/camera.c
+    App/Src/programs/door.c
+    App/Src/programs/gripper.c
+    App/Src/program_timer.c
 
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    App/Inc
+    Drivers/SSD1306
 )
 
 # Add project symbols (macros)
