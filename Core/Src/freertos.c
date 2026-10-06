@@ -133,7 +133,7 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of MenuQueue */
-  MenuQueueHandle = osMessageQueueNew (16, sizeof(uint16_t), &MenuQueue_attributes);
+  MenuQueueHandle = osMessageQueueNew(16, sizeof(uint32_t), &MenuQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */

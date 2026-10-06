@@ -2,15 +2,23 @@
 #define MENU_H
 
 #include <stdint.h>
+#include "program_run.h"
 
 // Define the total number of menu items
-#define NUM_ITEMS 3
+#define NUM_ITEMS PROGRAM_COUNT
+
+#define MENU_SCREEN_MENU 0
+#define MENU_SCREEN_SETTINGS 1
+#define MENU_SCREEN_ITEM 2
 
 // Function prototype to render the menu
 void Menu_Init();
-void Menu_Draw(int item_selected);
+void Menu_DrawProgramsScreen(int item_selected);
+void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
+                             uint8_t editing, uint8_t draft_option);
 void Menu_DrawItemScreen(int item_selected);
-void Menu_SendUpdate(uint8_t screen, int item);
+void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
+                     uint8_t editing, uint8_t draft_option);
 void Menu_RequestRedraw(void);
 void Menu_Process(void);
 

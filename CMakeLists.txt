@@ -45,6 +45,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     Drivers/SSD1306/ssd1306_tests.c
     App/Src/menu.c
     App/Src/controller.c
+    App/Src/program_settings.c
     App/Src/plc_io.c
     App/Src/programs/camera.c
     App/Src/programs/door.c

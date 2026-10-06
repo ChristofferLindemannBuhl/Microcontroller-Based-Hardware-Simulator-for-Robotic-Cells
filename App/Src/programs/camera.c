@@ -3,6 +3,23 @@
 #include "main.h"
 #include "menu.h"
 
+static const ProgramSettingOption_t camera_boolean_options[] = {
+    {"ON", 1}, {"OFF", 0}
+};
+static const ProgramSettingOption_t camera_numeric_options[] = {
+    {"0", 0}, {"10", 10}, {"20", 20}, {"30", 30}
+};
+
+const ProgramSettingDescriptor_t Camera_Settings[CAMERA_SETTING_COUNT] = {
+    {"Setting1", camera_boolean_options, 2, 0},
+    {"Setting2", camera_boolean_options, 2, 0},
+    {"Setting3", camera_boolean_options, 2, 0},
+    {"Setting4", camera_boolean_options, 2, 0},
+    {"Setting5", camera_boolean_options, 2, 0},
+    {"Setting6", camera_numeric_options, 4, 0},
+    {"Setting7", camera_numeric_options, 4, 0}
+};
+
 static volatile uint32_t recording_seconds;
 static uint32_t last_recording_tick;
 
@@ -14,6 +31,9 @@ void Camera_Init(void)
 
 void Camera_Process(void)
 {
+    const int32_t setting1 = ProgramSettings_GetValue(PROGRAM_CAMERA, 0);
+    const int32_t setting6 = ProgramSettings_GetValue(PROGRAM_CAMERA, 5);
+
     const uint32_t tick_frequency = osKernelGetTickFreq();
     const uint32_t current_tick = osKernelGetTickCount();
     uint8_t recording_time_changed = 0;
