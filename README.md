@@ -134,10 +134,13 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
   item screen. In settings, the controller button starts and commits edits;
   left/right select values while editing.
 - Each program declares its own setting descriptors in its source file
-  (`Gripper_Settings` in `App/Src/programs/gripper.c`, and similarly for Door
-  and Camera). Each descriptor provides a display name, an explicit list of
-  labeled values, and a default option index. The current sample descriptors
-  define Settings 1–5 as ON/OFF and Settings 6–7 as 0/10/20/30. A program can
+  (`Gripper_Settings` in `App/Src/programs/gripper.c`; the Door and Camera
+  examples are `DoorTemplate_Settings` and `CameraTemplate_Settings`). The
+  Machine program has its own descriptors in `App/Src/programs/machine.c`.
+  Each descriptor provides a display name, an explicit list of
+  labeled values, and a default option index. The three I/O templates define
+  Settings 1–5 as ON/OFF and Settings 6–7 as 0/10/20/30; Machine defines named
+  equipment and cycle settings. A program can
   read its committed value with
   `ProgramSettings_GetValue(program_id, setting_index)`; setting indexes are
   zero-based, and the getter returns the integer configured in that option.
@@ -160,6 +163,17 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
 - Program processing should be non-blocking. The task calls the active
   program's `Process` function periodically, so use `ProgramTimer` for delays
   and timing sequences rather than blocking sleeps.
+- **Machine** follows the robot-commanded I/O mapping in `machine_definition.md`.
+  The optional Part sensor setting is omitted because the specified mapping
+  assigns all eight PLC inputs to other signals. Its item screen shows the
+  machine phase, door/workholding movement state, and selected program code.
+  The physical emergency button triggers the alarm; the configured PLC alarm
+  reset input clears it after the emergency button is released. Fault-injection
+  controls are not currently exposed.
+- Machine settings start with the equipment-presence options. Enabled Door and
+  Workholding components expose their own setting groups; Programs and Signals
+  have separate groups. Use up/down to select, `B` to open a group or edit a
+  setting, left/right to choose a value, and left to return from a group.
 
 ## Adding a simulation program
 

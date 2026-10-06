@@ -9,8 +9,9 @@ typedef struct {
 
 static const ProgramSettingList_t program_setting_lists[PROGRAM_COUNT] = {
     {Gripper_Settings, GRIPPER_SETTING_COUNT},
-    {Door_Settings, DOOR_SETTING_COUNT},
-    {Camera_Settings, CAMERA_SETTING_COUNT}
+    {DoorTemplate_Settings, DOOR_SETTING_COUNT},
+    {CameraTemplate_Settings, CAMERA_SETTING_COUNT},
+    {Machine_Settings, MACHINE_SETTING_COUNT}
 };
 
 static volatile uint8_t selected_options[PROGRAM_COUNT][PROGRAM_SETTINGS_MAX_COUNT];

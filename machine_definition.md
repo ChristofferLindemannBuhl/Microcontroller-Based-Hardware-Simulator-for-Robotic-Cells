@@ -50,7 +50,28 @@ Fault injection
 - Door stuck  
 - Workholding stuck  
 - No start (machine doesn’t start after receiving the start command)  
-- Add more if they seem reasonable
+- General alarm  
+- Add more if they seem reasonable  
+- Reset alarm button is needed with these
 
 Faults should be triggered using buttons on the emulator
+
+The emulator doesn’t handle coordinating door, workholding and process controls, the robot says which action should be taken at which point in time. The emulator needs to keep track if it can execute a command given by the robot:
+
+- the door cannot open while the process is running  
+- the process cannot start while the door is opened  
+- the workholding needs to be closed before the process can start  
+- the workholding cannot be opened while the process is running  
+- Machine alarm automatically stops the program and any actions that are ongoing (door, workholding control)
+
+| inputs | outputs |
+| :---- | :---- |
+| Request door open | Door open state |
+| Request door close | Door closed state |
+| Request open wh | Wh open state |
+| Request close wh | Wh closed state |
+| Program select bit 1 | Program running state |
+| Program select bit 2 | Program not running state |
+| Reset alarm | Program finished |
+| Program start | Machine alarm |
 

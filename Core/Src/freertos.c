@@ -245,11 +245,14 @@ void StartProgramRunTask(void *argument)
         case PROGRAM_GRIPPER:
           Gripper_Init();
           break;
-        case PROGRAM_DOOR:
-          Door_Init();
+        case PROGRAM_DOOR_TEMPLATE:
+          DoorTemplate_Init();
           break;
-        case PROGRAM_CAMERA:
-          Camera_Init();
+        case PROGRAM_CAMERA_TEMPLATE:
+          CameraTemplate_Init();
+          break;
+        case PROGRAM_MACHINE:
+          Machine_Init();
           break;
         default:
           Error_Handler();
@@ -262,11 +265,14 @@ void StartProgramRunTask(void *argument)
       case PROGRAM_GRIPPER:
         Gripper_Process();
         break;
-      case PROGRAM_DOOR:
-        Door_Process();
+      case PROGRAM_DOOR_TEMPLATE:
+        DoorTemplate_Process();
         break;
-      case PROGRAM_CAMERA:
-        Camera_Process();
+      case PROGRAM_CAMERA_TEMPLATE:
+        CameraTemplate_Process();
+        break;
+      case PROGRAM_MACHINE:
+        Machine_Process();
         break;
       default:
         Error_Handler();
@@ -283,7 +289,7 @@ void StartProgramRunTask(void *argument)
 
 void ProgramRun_Start(ProgramId_t program)
 {
-  if (program < PROGRAM_GRIPPER || program > PROGRAM_CAMERA ||
+  if (program < PROGRAM_GRIPPER || program >= PROGRAM_COUNT ||
       ProgramRunTaskHandle == NULL) {
     Error_Handler();
     return;

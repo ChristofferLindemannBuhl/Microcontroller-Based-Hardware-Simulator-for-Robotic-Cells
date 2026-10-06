@@ -12,6 +12,7 @@
 #include "menu.h"
 #include "program_run.h"
 #include "program_settings.h"
+#include "programs.h"
 #include "cmsis_os2.h"
 
 #define JOYSTICK_LOW_THRESHOLD 500U
@@ -38,6 +39,7 @@ static uint8_t x_axis_locked;
 static uint8_t selected_setting;
 static uint8_t setting_editing;
 static uint8_t draft_option;
+static MachineSettingsGroup_t machine_settings_group;
 
 volatile uint8_t controller_button_pressed;
 volatile uint8_t emergency_button_pressed;
@@ -71,7 +73,17 @@ uint8_t Controller_TakeButtonEvent(void)
 static void Controller_SendMenuUpdate(void)
 {
     Menu_SendUpdate(active_screen, item_selected, selected_setting,
-                    setting_editing, draft_option);
+                    setting_editing, draft_option, machine_settings_group);
+}
+
+static uint8_t Controller_GetSettingIndex(void)
+{
+    if (item_selected == PROGRAM_MACHINE &&
+        machine_settings_group != MACHINE_SETTINGS_GROUP_MAIN) {
+        return MachineSettings_GetSettingIndex(machine_settings_group,
+                                               selected_setting);
+    }
+    return selected_setting;
 }
 
 static void Controller_UpdateButtonLeds(void)
@@ -153,13 +165,17 @@ static uint8_t Controller_HandleVerticalInput(JoystickDirection_t direction)
 
         selected_setting = 0;
         setting_editing = 0;
+        machine_settings_group = MACHINE_SETTINGS_GROUP_MAIN;
         return 1;
     }
 
     if (active_screen == MENU_SCREEN_SETTINGS && !setting_editing &&
         (direction == JOYSTICK_UP || direction == JOYSTICK_DOWN)) {
-        const uint8_t setting_count =
-            ProgramSettings_GetCount((ProgramId_t)item_selected);
+        const uint8_t setting_count = item_selected == PROGRAM_MACHINE
+            ? (machine_settings_group == MACHINE_SETTINGS_GROUP_MAIN
+                ? MachineSettings_GetMainRowCount()
+                : MachineSettings_GetGroupSettingCount(machine_settings_group))
+            : ProgramSettings_GetCount((ProgramId_t)item_selected);
 
         if (setting_count == 0) {
             return 0;
@@ -179,7 +195,7 @@ static uint8_t Controller_HandleVerticalInput(JoystickDirection_t direction)
 static uint8_t Controller_CycleDraftOption(uint8_t forward)
 {
     const uint8_t option_count = ProgramSettings_GetOptionCount(
-        (ProgramId_t)item_selected, selected_setting);
+        (ProgramId_t)item_selected, Controller_GetSettingIndex());
 
     if (option_count == 0) {
         return 0;
@@ -200,6 +216,7 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
             active_screen = MENU_SCREEN_SETTINGS;
             selected_setting = 0;
             setting_editing = 0;
+            machine_settings_group = MACHINE_SETTINGS_GROUP_MAIN;
             return 1;
         }
 
@@ -207,6 +224,11 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
             if (setting_editing) {
                 // Edits remain a draft until the controller button confirms them.
                 return Controller_CycleDraftOption(1);
+            }
+
+            if (item_selected == PROGRAM_MACHINE &&
+                machine_settings_group != MACHINE_SETTINGS_GROUP_MAIN) {
+                return 0;
             }
 
             active_screen = MENU_SCREEN_ITEM;
@@ -219,12 +241,24 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
                 return Controller_CycleDraftOption(0);
             }
 
+            if (item_selected == PROGRAM_MACHINE &&
+                machine_settings_group != MACHINE_SETTINGS_GROUP_MAIN) {
+                const uint8_t parent_row = MachineSettings_GetMainRowForGroup(
+                    machine_settings_group);
+                machine_settings_group = MACHINE_SETTINGS_GROUP_MAIN;
+                selected_setting = parent_row;
+                return 1;
+            }
+
             active_screen = MENU_SCREEN_MENU;
             return 1;
         }
 
         if (active_screen == MENU_SCREEN_ITEM) {
             ProgramRun_Stop();
+            if (item_selected == PROGRAM_MACHINE) {
+                Machine_Stop();
+            }
             active_screen = MENU_SCREEN_SETTINGS;
             return 1;
         }
@@ -233,20 +267,43 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
     return 0;
 }
 
-static uint8_t Controller_HandleSettingButtonClick(void)
+static uint8_t Controller_HandleButtonClick(void)
 {
     if (active_screen != MENU_SCREEN_SETTINGS) {
         return 0;
     }
 
+    if (item_selected == PROGRAM_MACHINE &&
+        machine_settings_group == MACHINE_SETTINGS_GROUP_MAIN &&
+        !setting_editing) {
+        if (selected_setting < 3) {
+            draft_option = ProgramSettings_GetOptionIndex(
+                PROGRAM_MACHINE, selected_setting);
+            setting_editing = 1;
+            return 1;
+        }
+
+        const uint8_t group =
+            MachineSettings_GetMainGroupAtRow(selected_setting);
+        if (group >= MACHINE_SETTINGS_GROUP_DOOR &&
+            group <= MACHINE_SETTINGS_GROUP_SIGNALS) {
+            machine_settings_group = (MachineSettingsGroup_t)group;
+            selected_setting = 0;
+            setting_editing = 0;
+            return 1;
+        }
+        return 0;
+    }
+
     if (setting_editing) {
         ProgramSettings_SetOptionIndex((ProgramId_t)item_selected,
-                                       selected_setting, draft_option);
+                                       Controller_GetSettingIndex(),
+                                       draft_option);
         setting_editing = 0;
     } else {
         draft_option =
             ProgramSettings_GetOptionIndex((ProgramId_t)item_selected,
-                                           selected_setting);
+                                           Controller_GetSettingIndex());
         setting_editing = 1;
     }
     return 1;
@@ -296,7 +353,7 @@ void Controller_Process(void)
     if (Controller_HandleHorizontalInput(horizontal_direction)) {
         update_needed = 1;
     }
-    if (button_clicked && Controller_HandleSettingButtonClick()) {
+    if (button_clicked && Controller_HandleButtonClick()) {
         update_needed = 1;
     }
 
