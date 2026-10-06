@@ -63,11 +63,13 @@ void Error_Handler(void);
 #define MCO_GPIO_Port GPIOH
 #define controller_x_Pin GPIO_PIN_0
 #define controller_x_GPIO_Port GPIOC
+#define controller_b_Pin GPIO_PIN_3
+#define controller_b_GPIO_Port GPIOC
 #define controller_y_Pin GPIO_PIN_3
 #define controller_y_GPIO_Port GPIOA
-#define controller_btn_Pin GPIO_PIN_5
-#define controller_btn_GPIO_Port GPIOC
-#define controller_btn_EXTI_IRQn EXTI9_5_IRQn
+#define emergency_btn_Pin GPIO_PIN_5
+#define emergency_btn_GPIO_Port GPIOC
+#define emergency_btn_EXTI_IRQn EXTI9_5_IRQn
 #define LD1_Pin GPIO_PIN_0
 #define LD1_GPIO_Port GPIOB
 #define SPI_OUT_EN_Pin GPIO_PIN_9

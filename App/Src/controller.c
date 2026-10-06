@@ -20,11 +20,20 @@ static uint16_t adc_buffer[2];
 static uint32_t raw_x = 0;
 static uint32_t raw_y = 0;
 static volatile uint8_t controller_button_event_pending;
+volatile uint8_t controller_button_pressed;
+volatile uint8_t emergency_button_pressed;
 
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-    if (GPIO_Pin == controller_btn_Pin) {
-        controller_button_event_pending = 1;
+    if (GPIO_Pin == controller_b_Pin) {
+        controller_button_pressed =
+            HAL_GPIO_ReadPin(controller_b_GPIO_Port, controller_b_Pin) == GPIO_PIN_RESET;
+        if (controller_button_pressed) {
+            controller_button_event_pending = 1;
+        }
+    } else if (GPIO_Pin == emergency_btn_Pin) {
+        emergency_button_pressed =
+            HAL_GPIO_ReadPin(emergency_btn_GPIO_Port, emergency_btn_Pin) == GPIO_PIN_RESET;
     }
 }
 
@@ -48,6 +57,11 @@ uint8_t active_screen = 0;
 /* Controller Initialization */
 void Controller_Init(void)
 {
+
+    // These are just testing the buttons.
+    controller_button_pressed = HAL_GPIO_ReadPin(controller_b_GPIO_Port, controller_b_Pin) == GPIO_PIN_RESET;
+    emergency_button_pressed = HAL_GPIO_ReadPin(emergency_btn_GPIO_Port, emergency_btn_Pin) == GPIO_PIN_RESET;
+
     // Start ADC in circular DMA mode
     HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_buffer, 2);
     
@@ -58,6 +72,11 @@ void Controller_Init(void)
 /* Process Joystick Input and Update Menu State */
 void Controller_Process(void)
 {
+    HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin,
+                      controller_button_pressed ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin,
+                      emergency_button_pressed ? GPIO_PIN_SET : GPIO_PIN_RESET);
+
     // Read Joystick ADC values from DMA background buffer
     raw_y = adc_buffer[0]; // Channel 3 (Rank 1 - Y Axis)
     raw_x = adc_buffer[1]; // Channel 10 (Rank 2 - X Axis)
