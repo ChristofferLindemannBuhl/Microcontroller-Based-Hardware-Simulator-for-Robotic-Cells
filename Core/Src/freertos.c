@@ -50,7 +50,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-static volatile ProgramId_t program_selected = PROGRAM_GRIPPER;
+static volatile ProgramId_t program_selected = PROGRAM_MACHINE;
 static volatile uint8_t program_needs_init = 1;
 
 /* USER CODE END Variables */
@@ -133,7 +133,7 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of MenuQueue */
-  MenuQueueHandle = osMessageQueueNew(16, sizeof(uint32_t), &MenuQueue_attributes);
+  MenuQueueHandle = osMessageQueueNew (16, sizeof(uint32_t), &MenuQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -289,7 +289,7 @@ void StartProgramRunTask(void *argument)
 
 void ProgramRun_Start(ProgramId_t program)
 {
-  if (program < PROGRAM_GRIPPER || program >= PROGRAM_COUNT ||
+  if (program < PROGRAM_MACHINE || program >= PROGRAM_COUNT ||
       ProgramRunTaskHandle == NULL) {
     Error_Handler();
     return;

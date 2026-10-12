@@ -13,6 +13,8 @@
 extern osMessageQueueId_t MenuQueueHandle;
 
 #define MENU_REFRESH_SCREEN UINT8_MAX
+#define MACHINE_SPINNER_FRAME_COUNT 8U
+#define MENU_PROCESSING_REFRESH_TICKS (osKernelGetTickFreq() / 8U)
 
 typedef void (*ScreenDrawFunc)(void);
 
@@ -24,11 +26,11 @@ static void Menu_FlushScreenDMA(void)
 }
 
 // Menu item names
-const char *menu_items[NUM_ITEMS] = {"Gripper", "DoorTpl", "CamTpl", "Machine"};
+const char *menu_items[NUM_ITEMS] = { "Machine","Gripper", "DoorTpl", "CamTpl"};
 
 // Menu item icons
 const uint8_t *bitmap_icons[NUM_ITEMS] = {
-    bitmap_icon_gripper, bitmap_icon_door, bitmap_icon_camera, bitmap_icon_gripper
+    bitmap_icon_machine, bitmap_icon_gripper, bitmap_icon_door, bitmap_icon_camera
 };
 
 void Menu_Init(){
@@ -73,7 +75,9 @@ void Menu_Process(void)
     uint32_t msg;
     
     // Block task completely until a message arrives in the queue
-    if (osMessageQueueGet(MenuQueueHandle, &msg, NULL, osWaitForever) == osOK)
+    const osStatus_t queue_status = osMessageQueueGet(
+        MenuQueueHandle, &msg, NULL, MENU_PROCESSING_REFRESH_TICKS);
+    if (queue_status == osOK)
     {
         // Unpack the message
         uint8_t screen = (uint8_t)(msg >> 24);
@@ -110,6 +114,11 @@ void Menu_Process(void)
                 Error_Handler();
                 break;
         }
+    } else if (queue_status == osErrorTimeout &&
+               current_screen == MENU_SCREEN_ITEM &&
+               current_item == PROGRAM_MACHINE &&
+               Machine_IsRunning()) {
+        Menu_DrawItemScreen(current_item);
     }
 }
 
@@ -135,21 +144,9 @@ void Screen_DrawDoorTemplate(void)
 
     // Draw all 8 inputs and outputs in a dual-column format (8 rows total)
     for (uint8_t i = 0; i < 8; i++) {
-        uint8_t in_val = 0;
-        uint8_t out_val = 0;
-
-        // Fetch states using the public API getters
-        switch (i) {
-            case 0: in_val = DoorTemplate_GetInput1(); out_val = DoorTemplate_GetOutput1(); break;
-            case 1: in_val = DoorTemplate_GetInput2(); out_val = DoorTemplate_GetOutput2(); break;
-            case 2: in_val = DoorTemplate_GetInput3(); out_val = DoorTemplate_GetOutput3(); break;
-            case 3: in_val = DoorTemplate_GetInput4(); out_val = DoorTemplate_GetOutput4(); break;
-            case 4: in_val = DoorTemplate_GetInput5(); out_val = DoorTemplate_GetOutput5(); break;
-            case 5: in_val = DoorTemplate_GetInput6(); out_val = DoorTemplate_GetOutput6(); break;
-            case 6: in_val = DoorTemplate_GetInput7(); out_val = DoorTemplate_GetOutput7(); break;
-            case 7: in_val = DoorTemplate_GetInput8(); out_val = DoorTemplate_GetOutput8(); break;
-            default: break;
-        }
+        const uint8_t channel = i + 1;
+        const uint8_t in_val = DoorTemplate_GetInput(channel);
+        const uint8_t out_val = DoorTemplate_GetOutput(channel);
 
         char input_text[12];
         char output_text[12];
@@ -184,6 +181,11 @@ void Screen_DrawCameraTemplate(void)
 
 static void Screen_DrawMachine(void)
 {
+    static const uint8_t spinner_points[MACHINE_SPINNER_FRAME_COUNT][2] = {
+        {0, 2}, {2, 0}, {4, 0}, {6, 2},
+        {6, 4}, {4, 6}, {2, 6}, {0, 4}
+    };
+    static uint8_t spinner_frame;
     static const char *const program_labels[] = {
         "Machine: Program 0",
         "Machine: Program 1",
@@ -205,6 +207,16 @@ static void Screen_DrawMachine(void)
 
     ssd1306_SetCursor(centered_status_x, 20);
     ssd1306_WriteString((char *)status, Font_7x10, White);
+    if (Machine_IsRunning()) {
+        for (uint8_t point = 0; point < MACHINE_SPINNER_FRAME_COUNT; point++) {
+            if (point != spinner_frame) {
+                const uint8_t x = 118U + spinner_points[point][0];
+                const uint8_t y = 20U + spinner_points[point][1];
+                ssd1306_FillRectangle(x, y, x + 1U, y + 1U, White);
+            }
+        }
+        spinner_frame = (spinner_frame + 1U) % MACHINE_SPINNER_FRAME_COUNT;
+    }
 
     ssd1306_SetCursor(4, 36);
     ssd1306_WriteString("Door:", Font_6x8, White);
@@ -447,10 +459,10 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
 }
 
 const ScreenDrawFunc item_screens[NUM_ITEMS] = {
+    Screen_DrawMachine,
     Screen_DrawGripper,
     Screen_DrawDoorTemplate,
-    Screen_DrawCameraTemplate,
-    Screen_DrawMachine
+    Screen_DrawCameraTemplate
 };
 
 void Menu_DrawItemScreen(int item_selected)

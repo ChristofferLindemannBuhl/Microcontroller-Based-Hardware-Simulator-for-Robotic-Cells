@@ -675,6 +675,11 @@ void Machine_Stop(void)
     machine_state = MACHINE_IDLE;
 }
 
+uint8_t Machine_IsRunning(void)
+{
+    return machine_state == MACHINE_RUNNING;
+}
+
 /* Returns a short text description of the current Machine state. */
 const char *Machine_GetStatus(void)
 {

@@ -64,22 +64,20 @@ void DoorTemplate_Process(void)
     }
 }
 
-// Output Getters (1 through 8)
-uint8_t DoorTemplate_GetOutput1(void) { return output_states[0]; }
-uint8_t DoorTemplate_GetOutput2(void) { return output_states[1]; }
-uint8_t DoorTemplate_GetOutput3(void) { return output_states[2]; }
-uint8_t DoorTemplate_GetOutput4(void) { return output_states[3]; }
-uint8_t DoorTemplate_GetOutput5(void) { return output_states[4]; }
-uint8_t DoorTemplate_GetOutput6(void) { return output_states[5]; }
-uint8_t DoorTemplate_GetOutput7(void) { return output_states[6]; }
-uint8_t DoorTemplate_GetOutput8(void) { return output_states[7]; }
+uint8_t DoorTemplate_GetOutput(uint8_t output_num)
+{
+    if (output_num < 1 || output_num > 8) {
+        return 0;
+    }
 
-// Input Getters (1 through 8)
-uint8_t DoorTemplate_GetInput1(void) { return input_states[0]; }
-uint8_t DoorTemplate_GetInput2(void) { return input_states[1]; }
-uint8_t DoorTemplate_GetInput3(void) { return input_states[2]; }
-uint8_t DoorTemplate_GetInput4(void) { return input_states[3]; }
-uint8_t DoorTemplate_GetInput5(void) { return input_states[4]; }
-uint8_t DoorTemplate_GetInput6(void) { return input_states[5]; }
-uint8_t DoorTemplate_GetInput7(void) { return input_states[6]; }
-uint8_t DoorTemplate_GetInput8(void) { return input_states[7]; }
+    return output_states[output_num - 1];
+}
+
+uint8_t DoorTemplate_GetInput(uint8_t input_num)
+{
+    if (input_num < 1 || input_num > 8) {
+        return 0;
+    }
+
+    return input_states[input_num - 1];
+}
