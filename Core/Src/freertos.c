@@ -65,7 +65,7 @@ const osThreadAttr_t ControllerTask_attributes = {
 osThreadId_t MenuTaskHandle;
 const osThreadAttr_t MenuTask_attributes = {
   .name = "MenuTask",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
 /* Definitions for PlcIoTask */

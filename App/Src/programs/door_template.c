@@ -20,41 +20,66 @@ const ProgramSettingDescriptor_t DoorTemplate_Settings[DOOR_SETTING_COUNT] = {
     {"Setting7", door_template_numeric_options, 4, 0}
 };
 
-static volatile uint8_t output1_state;
-static volatile uint8_t input1_state;
+static volatile uint8_t output_states[8];
+static volatile uint8_t input_states[8];
 static ProgramTimer_t output_toggle_timer;
 
 void DoorTemplate_Init(void)
 {
-    input1_state = PlcIo_ReadInput(1);
-    output1_state = 1;
-    PlcIo_WriteOutput(1, output1_state);
+    // Initialize all 8 inputs and outputs (1-based PLC indexing)
+    for (uint8_t i = 0; i < 8; i++) {
+        input_states[i] = PlcIo_ReadInput(i + 1);
+        output_states[i] = 1;
+        PlcIo_WriteOutput(i + 1, output_states[i]);
+    }
     ProgramTimer_Start(&output_toggle_timer);
     Menu_RequestRedraw();
 }
 
 void DoorTemplate_Process(void)
 {
-    const uint8_t current_input1_state = PlcIo_ReadInput(1);
-    if (current_input1_state != input1_state) {
-        input1_state = current_input1_state;
+    uint8_t input_changed = 0;
+
+    // Check all 8 inputs for state changes
+    for (uint8_t i = 0; i < 8; i++) {
+        const uint8_t current_input_state = PlcIo_ReadInput(i + 1);
+        if (current_input_state != input_states[i]) {
+            input_states[i] = current_input_state;
+            input_changed = 1;
+        }
+    }
+
+    if (input_changed) {
         Menu_RequestRedraw();
     }
 
+    // Toggle all 8 outputs periodically
     if (ProgramTimer_Expired(&output_toggle_timer, 1000U)) {
-        output1_state = !output1_state;
-        PlcIo_WriteOutput(1, output1_state);
+        for (uint8_t i = 0; i < 8; i++) {
+            output_states[i] = !output_states[i];
+            PlcIo_WriteOutput(i + 1, output_states[i]);
+        }
         ProgramTimer_Start(&output_toggle_timer);
         Menu_RequestRedraw();
     }
 }
 
-uint8_t DoorTemplate_GetOutput1(void)
-{
-    return output1_state;
-}
+// Output Getters (1 through 8)
+uint8_t DoorTemplate_GetOutput1(void) { return output_states[0]; }
+uint8_t DoorTemplate_GetOutput2(void) { return output_states[1]; }
+uint8_t DoorTemplate_GetOutput3(void) { return output_states[2]; }
+uint8_t DoorTemplate_GetOutput4(void) { return output_states[3]; }
+uint8_t DoorTemplate_GetOutput5(void) { return output_states[4]; }
+uint8_t DoorTemplate_GetOutput6(void) { return output_states[5]; }
+uint8_t DoorTemplate_GetOutput7(void) { return output_states[6]; }
+uint8_t DoorTemplate_GetOutput8(void) { return output_states[7]; }
 
-uint8_t DoorTemplate_GetInput1(void)
-{
-    return input1_state;
-}
+// Input Getters (1 through 8)
+uint8_t DoorTemplate_GetInput1(void) { return input_states[0]; }
+uint8_t DoorTemplate_GetInput2(void) { return input_states[1]; }
+uint8_t DoorTemplate_GetInput3(void) { return input_states[2]; }
+uint8_t DoorTemplate_GetInput4(void) { return input_states[3]; }
+uint8_t DoorTemplate_GetInput5(void) { return input_states[4]; }
+uint8_t DoorTemplate_GetInput6(void) { return input_states[5]; }
+uint8_t DoorTemplate_GetInput7(void) { return input_states[6]; }
+uint8_t DoorTemplate_GetInput8(void) { return input_states[7]; }

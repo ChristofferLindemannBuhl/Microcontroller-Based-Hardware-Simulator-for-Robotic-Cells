@@ -683,21 +683,11 @@ const char *Machine_GetStatus(void)
             if (Machine_GetProgramCode() == 0) {
                 return "Select program";
             }
-            if (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) &&
-                (door_position_open || door_moving)) {
-                if (door_moving) {
-                    return door_target_open ? "Opening door" : "Closing door";
-                }
-                return "Door open";
+            if (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) && (door_position_open || door_moving)) {
+                return "Close the Door";
             }
-            if (Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING) &&
-                (workhold_position_open || workhold_moving)) {
-                if (workhold_moving) {
-                    return workhold_target_open
-                        ? "Opening workhold"
-                        : "Closing workhold";
-                }
-                return "Hold open";
+            if (Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING) && (workhold_position_open || workhold_moving)) {
+                return "Close the Wh";
             }
             if (!Machine_ReadInput(MACHINE_INPUT_PROGRAM_START)) {
                 return "Ready: wait start";
@@ -712,15 +702,15 @@ const char *Machine_GetStatus(void)
         case MACHINE_ERROR:
             switch (machine_error) {
                 case MACHINE_ERROR_ESTOP_PRESSED:
-                    return "E-btn pressed";
+                    return "E: E-btn pressed";
                 case MACHINE_ERROR_DOOR_NOT_CLOSED:
-                    return "Door not closed";
+                    return "E: Door not closed";
                 case MACHINE_ERROR_WORKHOLD_NOT_CLOSED:
-                    return "Hold not closed";
+                    return "E: Hold not closed";
                 case MACHINE_ERROR_DOOR_OPEN_DURING_RUN:
-                    return "Door opened";
+                    return "E: Door opened";
                 case MACHINE_ERROR_WORKHOLD_OPEN_DURING_RUN:
-                    return "Hold opened";
+                    return "E: Hold opened";
                 case MACHINE_ERROR_NONE:
                 default:
                     return "Machine error";

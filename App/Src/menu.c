@@ -131,57 +131,50 @@ void Screen_DrawGripper(void)
 
 void Screen_DrawDoorTemplate(void)
 {
-    const char *input1_text =
-        DoorTemplate_GetInput1() ? "Input1: ON" : "Input1: OFF";
-    const char *output1_text =
-        DoorTemplate_GetOutput1() ? "Output1: ON" : "Output1: OFF";
-
     ssd1306_Fill(Black);
-    ssd1306_SetCursor(10, 10);
-    ssd1306_WriteString("Door Template", Font_7x10, White);
-    ssd1306_SetCursor(10, 25);
-    ssd1306_WriteString((char *)input1_text, Font_7x10, White);
-    ssd1306_SetCursor(10, 40);
-    ssd1306_WriteString((char *)output1_text, Font_7x10, White);
-    ssd1306_SetCursor(10, 50);
-    ssd1306_WriteString("Press 'back'", Font_6x8, White);
-    //ssd1306_UpdateScreen();
+
+    // Draw all 8 inputs and outputs in a dual-column format (8 rows total)
+    for (uint8_t i = 0; i < 8; i++) {
+        uint8_t in_val = 0;
+        uint8_t out_val = 0;
+
+        // Fetch states using the public API getters
+        switch (i) {
+            case 0: in_val = DoorTemplate_GetInput1(); out_val = DoorTemplate_GetOutput1(); break;
+            case 1: in_val = DoorTemplate_GetInput2(); out_val = DoorTemplate_GetOutput2(); break;
+            case 2: in_val = DoorTemplate_GetInput3(); out_val = DoorTemplate_GetOutput3(); break;
+            case 3: in_val = DoorTemplate_GetInput4(); out_val = DoorTemplate_GetOutput4(); break;
+            case 4: in_val = DoorTemplate_GetInput5(); out_val = DoorTemplate_GetOutput5(); break;
+            case 5: in_val = DoorTemplate_GetInput6(); out_val = DoorTemplate_GetOutput6(); break;
+            case 6: in_val = DoorTemplate_GetInput7(); out_val = DoorTemplate_GetOutput7(); break;
+            case 7: in_val = DoorTemplate_GetInput8(); out_val = DoorTemplate_GetOutput8(); break;
+            default: break;
+        }
+
+        char input_text[12];
+        char output_text[12];
+
+        snprintf(input_text, sizeof(input_text), "I%d:%s", i + 1, in_val ? "ON" : "OFF");
+        snprintf(output_text, sizeof(output_text), "O%d:%s", i + 1, out_val ? "ON" : "OFF");
+
+        // Left column for Inputs (X = 2)
+        ssd1306_SetCursor(2, i * 8);
+        ssd1306_WriteString(input_text, Font_6x8, White);
+
+        // Right column for Outputs (X = 66)
+        ssd1306_SetCursor(66, i * 8);
+        ssd1306_WriteString(output_text, Font_6x8, White);
+    }
+
     Menu_FlushScreenDMA();
 }
 
 void Screen_DrawCameraTemplate(void)
 {
-    char recording_text[24];
-    const uint32_t recording_time = CameraTemplate_GetRecordingSeconds();
-    const uint8_t setting_count =
-        ProgramSettings_GetCount(PROGRAM_CAMERA_TEMPLATE);
-
-    (void)snprintf(recording_text, sizeof(recording_text),
-                   "Rec: %02lu:%02lu:%02lu",
-                   (unsigned long)(recording_time / 3600),
-                   (unsigned long)((recording_time / 60) % 60),
-                   (unsigned long)(recording_time % 60));
-
     ssd1306_Fill(Black);
     ssd1306_SetCursor(4, 1);
-    ssd1306_WriteString("Camera Template", Font_6x8, White);
-    ssd1306_SetCursor(4, 11);
-    ssd1306_WriteString(recording_text, Font_6x8, White);
+    ssd1306_WriteString("Cam Template", Font_6x8, White);
 
-    for (uint8_t setting = 0; setting < setting_count; setting++) {
-        char setting_text[12];
-        const uint8_t column = setting / 4;
-        const uint8_t row = setting % 4;
-        const uint8_t option =
-            ProgramSettings_GetOptionIndex(PROGRAM_CAMERA_TEMPLATE, setting);
-
-        (void)snprintf(setting_text, sizeof(setting_text), "S%u:%s",
-                       (unsigned int)(setting + 1),
-                       ProgramSettings_GetOptionLabel(PROGRAM_CAMERA_TEMPLATE,
-                                                      setting, option));
-        ssd1306_SetCursor(4 + column * 64, 23 + row * 8);
-        ssd1306_WriteString(setting_text, Font_6x8, White);
-    }
 
     ssd1306_SetCursor(4, 56);
     ssd1306_WriteString("Press 'back'", Font_6x8, White);

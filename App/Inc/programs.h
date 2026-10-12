@@ -28,8 +28,25 @@ uint32_t CameraTemplate_GetRecordingSeconds(void);
 
 void DoorTemplate_Init(void);
 void DoorTemplate_Process(void);
+// Output Getters (1 through 8)
 uint8_t DoorTemplate_GetOutput1(void);
+uint8_t DoorTemplate_GetOutput2(void);
+uint8_t DoorTemplate_GetOutput3(void);
+uint8_t DoorTemplate_GetOutput4(void);
+uint8_t DoorTemplate_GetOutput5(void);
+uint8_t DoorTemplate_GetOutput6(void);
+uint8_t DoorTemplate_GetOutput7(void);
+uint8_t DoorTemplate_GetOutput8(void);
+
+// Input Getters (1 through 8)
 uint8_t DoorTemplate_GetInput1(void);
+uint8_t DoorTemplate_GetInput2(void);
+uint8_t DoorTemplate_GetInput3(void);
+uint8_t DoorTemplate_GetInput4(void);
+uint8_t DoorTemplate_GetInput5(void);
+uint8_t DoorTemplate_GetInput6(void);
+uint8_t DoorTemplate_GetInput7(void);
+uint8_t DoorTemplate_GetInput8(void);
 
 void Gripper_Init(void);
 void Gripper_Process(void);
