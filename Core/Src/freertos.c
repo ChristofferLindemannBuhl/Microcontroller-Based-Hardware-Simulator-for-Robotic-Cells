@@ -50,7 +50,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-static volatile ProgramId_t program_selected = PROGRAM_GRIPPER;
+static volatile ProgramId_t program_selected = PROGRAM_MACHINE;
 static volatile uint8_t program_needs_init = 1;
 
 /* USER CODE END Variables */
@@ -65,7 +65,7 @@ const osThreadAttr_t ControllerTask_attributes = {
 osThreadId_t MenuTaskHandle;
 const osThreadAttr_t MenuTask_attributes = {
   .name = "MenuTask",
-  .stack_size = 128 * 4,
+  .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
 /* Definitions for PlcIoTask */
@@ -133,7 +133,7 @@ void MX_FREERTOS_Init(void) {
 
   /* Create the queue(s) */
   /* creation of MenuQueue */
-  MenuQueueHandle = osMessageQueueNew (16, sizeof(uint16_t), &MenuQueue_attributes);
+  MenuQueueHandle = osMessageQueueNew (16, sizeof(uint32_t), &MenuQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -245,11 +245,14 @@ void StartProgramRunTask(void *argument)
         case PROGRAM_GRIPPER:
           Gripper_Init();
           break;
-        case PROGRAM_DOOR:
-          Door_Init();
+        case PROGRAM_DOOR_TEMPLATE:
+          DoorTemplate_Init();
           break;
-        case PROGRAM_CAMERA:
-          Camera_Init();
+        case PROGRAM_CAMERA_TEMPLATE:
+          CameraTemplate_Init();
+          break;
+        case PROGRAM_MACHINE:
+          Machine_Init();
           break;
         default:
           Error_Handler();
@@ -262,11 +265,14 @@ void StartProgramRunTask(void *argument)
       case PROGRAM_GRIPPER:
         Gripper_Process();
         break;
-      case PROGRAM_DOOR:
-        Door_Process();
+      case PROGRAM_DOOR_TEMPLATE:
+        DoorTemplate_Process();
         break;
-      case PROGRAM_CAMERA:
-        Camera_Process();
+      case PROGRAM_CAMERA_TEMPLATE:
+        CameraTemplate_Process();
+        break;
+      case PROGRAM_MACHINE:
+        Machine_Process();
         break;
       default:
         Error_Handler();
@@ -283,7 +289,7 @@ void StartProgramRunTask(void *argument)
 
 void ProgramRun_Start(ProgramId_t program)
 {
-  if (program < PROGRAM_GRIPPER || program > PROGRAM_CAMERA ||
+  if (program < PROGRAM_MACHINE || program >= PROGRAM_COUNT ||
       ProgramRunTaskHandle == NULL) {
     Error_Handler();
     return;

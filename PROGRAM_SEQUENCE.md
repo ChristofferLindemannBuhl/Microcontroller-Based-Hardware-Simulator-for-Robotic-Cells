@@ -66,7 +66,7 @@ sequenceDiagram
     Main->>HAL: Initialize GPIO, DMA, UART3, USB, I2C2, ADC1, SPI1
     Main->>RTOS: osKernelInitialize()
     Main->>RTOS: MX_FREERTOS_Init()
-    RTOS->>Queue: Create queue (16 messages, uint16_t each)
+    RTOS->>Queue: Create queue (16 messages, uint32_t each)
     RTOS->>RTOS: Create ControllerTask (normal)
     RTOS->>RTOS: Create MenuTask (low)
     RTOS->>RTOS: Create PlcIoTask (above normal)
@@ -77,7 +77,7 @@ sequenceDiagram
         CT->>Controller: Controller_Init()
         Controller->>ADC: Start ADC1 DMA into two-value buffer
         ADC-->>Controller: Continuously refresh Y (rank 1) and X (rank 2)
-        Controller->>Queue: Enqueue initial state (screen=0, item=0)
+        Controller->>Queue: Enqueue initial state (menu, item=0)
         loop Every 50 ms
             CT->>Controller: Controller_Process()
             Controller->>ADC: Read latest DMA buffer values
@@ -85,14 +85,20 @@ sequenceDiagram
             opt Y moved while on main menu
                 Controller->>Controller: Move selected item up/down (wrap around)
             end
-            opt X moved right while on main menu
-                Controller->>Controller: Enter selected item screen
+            opt Y moved on settings screen outside edit mode
+                Controller->>Controller: Move selected setting up/down
             end
-            opt X moved left while in an item screen
-                Controller->>Controller: Return to main menu
+            opt Controller button pressed on settings screen
+                Controller->>Controller: Begin editing or save selected setting
             end
-            opt Screen or item changed
-                Controller->>Queue: Enqueue (screen << 8) | item (non-blocking)
+            opt X moved left/right while editing
+                Controller->>Controller: Cycle selected setting option
+            end
+            opt X moved right/left outside edit mode
+                Controller->>Controller: Navigate menu -> settings -> item; back reverses
+            end
+            opt View state changed
+                Controller->>Queue: Enqueue screen and packed selection/edit state
             end
             Controller->>RTOS: osDelay(50)
         end
@@ -136,14 +142,18 @@ sequenceDiagram
 ## Current data flow
 
 - The controller is the producer of display state. `MenuQueue` carries the
-  screen number in the high byte and the selected item in the low byte. Screen
-  `0` means the main menu; any nonzero value means an item detail screen.
+  screen number in the high byte of a 32-bit message, with selected program,
+  setting, draft value, and edit state in the remaining bits. Screens `0`, `1`,
+  and `2` mean the main menu, settings, and item detail respectively.
 - The menu task is the sole queue consumer and OLED renderer. It blocks while
   the queue is empty. Queue sends are non-blocking, and the current code does
   not check whether a send succeeds.
 - The controller reads joystick values from an ADC buffer continuously
   refreshed by circular DMA, processes navigation every 50 ms, and queues an
-  update only when its screen/item state changes.
+  update only when its view or selection state changes. Per-program setting
+  descriptors define names, options, and defaults. The settings manager stores
+  the selected option independently per program and exposes its committed
+  configured value to program logic.
 - The PLC task independently reads one byte from the shield once per 1000 ms.
   It prints the byte or a transfer error to UART3. The input byte is not
   currently passed to the controller or menu. Outputs remain disabled;
