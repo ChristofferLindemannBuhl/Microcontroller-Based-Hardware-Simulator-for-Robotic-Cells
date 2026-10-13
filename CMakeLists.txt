@@ -47,8 +47,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/controller.c
     App/Src/program_settings.c
     App/Src/plc_io.c
-    App/Src/programs/camera_template.c
-    App/Src/programs/door_template.c
+    App/Src/programs/test_io.c
     App/Src/programs/gripper.c
     App/Src/programs/machine.c
     App/Src/program_timer.c
