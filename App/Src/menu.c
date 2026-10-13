@@ -26,11 +26,11 @@ static void Menu_FlushScreenDMA(void)
 }
 
 // Menu item names
-const char *menu_items[NUM_ITEMS] = { "Machine","Gripper", "DoorTpl", "CamTpl"};
+const char *menu_items[NUM_ITEMS] = { "Machine","Gripper", "Test IO"};
 
 // Menu item icons
 const uint8_t *bitmap_icons[NUM_ITEMS] = {
-    bitmap_icon_machine, bitmap_icon_gripper, bitmap_icon_door, bitmap_icon_camera
+    bitmap_icon_machine, bitmap_icon_gripper, bitmap_icon_bug
 };
 
 void Menu_Init(){
@@ -138,15 +138,15 @@ void Screen_DrawGripper(void)
 
 }
 
-void Screen_DrawDoorTemplate(void)
+void Screen_DrawTestIO(void)
 {
     ssd1306_Fill(Black);
 
     // Draw all 8 inputs and outputs in a dual-column format (8 rows total)
     for (uint8_t i = 0; i < 8; i++) {
         const uint8_t channel = i + 1;
-        const uint8_t in_val = DoorTemplate_GetInput(channel);
-        const uint8_t out_val = DoorTemplate_GetOutput(channel);
+        const uint8_t in_val = TestIo_GetInput(channel);
+        const uint8_t out_val = TestIo_GetOutput(channel);
 
         char input_text[12];
         char output_text[12];
@@ -166,18 +166,6 @@ void Screen_DrawDoorTemplate(void)
     Menu_FlushScreenDMA();
 }
 
-void Screen_DrawCameraTemplate(void)
-{
-    ssd1306_Fill(Black);
-    ssd1306_SetCursor(4, 1);
-    ssd1306_WriteString("Cam Template", Font_6x8, White);
-
-
-    ssd1306_SetCursor(4, 56);
-    ssd1306_WriteString("Press 'back'", Font_6x8, White);
-    //ssd1306_UpdateScreen();
-    Menu_FlushScreenDMA();
-}
 
 static void Screen_DrawMachine(void)
 {
@@ -461,8 +449,7 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
 const ScreenDrawFunc item_screens[NUM_ITEMS] = {
     Screen_DrawMachine,
     Screen_DrawGripper,
-    Screen_DrawDoorTemplate,
-    Screen_DrawCameraTemplate
+    Screen_DrawTestIO
 };
 
 void Menu_DrawItemScreen(int item_selected)

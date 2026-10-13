@@ -3,28 +3,28 @@
 #include "plc_io.h"
 #include "program_timer.h"
 
-static const ProgramSettingOption_t door_template_boolean_options[] = {
+static const ProgramSettingOption_t test_io_boolean_options[] = {
     {"ON", 1}, {"OFF", 0}
 };
-static const ProgramSettingOption_t door_template_numeric_options[] = {
+static const ProgramSettingOption_t test_io_numeric_options[] = {
     {"0", 0}, {"10", 10}, {"20", 20}, {"30", 30}
 };
 
-const ProgramSettingDescriptor_t DoorTemplate_Settings[DOOR_SETTING_COUNT] = {
-    {"Setting1", door_template_boolean_options, 2, 0},
-    {"Setting2", door_template_boolean_options, 2, 0},
-    {"Setting3", door_template_boolean_options, 2, 0},
-    {"Setting4", door_template_boolean_options, 2, 0},
-    {"Setting5", door_template_boolean_options, 2, 0},
-    {"Setting6", door_template_numeric_options, 4, 0},
-    {"Setting7", door_template_numeric_options, 4, 0}
+const ProgramSettingDescriptor_t TestIo_Settings[IO_TEST_SETTING_COUNT] = {
+    {"Setting1", test_io_boolean_options, 2, 0},
+    {"Setting2", test_io_boolean_options, 2, 0},
+    {"Setting3", test_io_boolean_options, 2, 0},
+    {"Setting4", test_io_boolean_options, 2, 0},
+    {"Setting5", test_io_boolean_options, 2, 0},
+    {"Setting6", test_io_numeric_options, 4, 0},
+    {"Setting7", test_io_numeric_options, 4, 0}
 };
 
 static volatile uint8_t output_states[8];
 static volatile uint8_t input_states[8];
 static ProgramTimer_t output_toggle_timer;
 
-void DoorTemplate_Init(void)
+void TestIo_Init(void)
 {
     // Initialize all 8 inputs and outputs (1-based PLC indexing)
     for (uint8_t i = 0; i < 8; i++) {
@@ -36,7 +36,7 @@ void DoorTemplate_Init(void)
     Menu_RequestRedraw();
 }
 
-void DoorTemplate_Process(void)
+void TestIo_Process(void)
 {
     uint8_t input_changed = 0;
 
@@ -64,7 +64,7 @@ void DoorTemplate_Process(void)
     }
 }
 
-uint8_t DoorTemplate_GetOutput(uint8_t output_num)
+uint8_t TestIo_GetOutput(uint8_t output_num)
 {
     if (output_num < 1 || output_num > 8) {
         return 0;
@@ -73,7 +73,7 @@ uint8_t DoorTemplate_GetOutput(uint8_t output_num)
     return output_states[output_num - 1];
 }
 
-uint8_t DoorTemplate_GetInput(uint8_t input_num)
+uint8_t TestIo_GetInput(uint8_t input_num)
 {
     if (input_num < 1 || input_num > 8) {
         return 0;

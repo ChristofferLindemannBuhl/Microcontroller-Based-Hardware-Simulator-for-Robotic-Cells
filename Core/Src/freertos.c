@@ -245,11 +245,8 @@ void StartProgramRunTask(void *argument)
         case PROGRAM_GRIPPER:
           Gripper_Init();
           break;
-        case PROGRAM_DOOR_TEMPLATE:
-          DoorTemplate_Init();
-          break;
-        case PROGRAM_CAMERA_TEMPLATE:
-          CameraTemplate_Init();
+        case PROGRAM_TEST_IO:
+          TestIo_Init();
           break;
         case PROGRAM_MACHINE:
           Machine_Init();
@@ -265,11 +262,8 @@ void StartProgramRunTask(void *argument)
       case PROGRAM_GRIPPER:
         Gripper_Process();
         break;
-      case PROGRAM_DOOR_TEMPLATE:
-        DoorTemplate_Process();
-        break;
-      case PROGRAM_CAMERA_TEMPLATE:
-        CameraTemplate_Process();
+      case PROGRAM_TEST_IO:
+        TestIo_Process();
         break;
       case PROGRAM_MACHINE:
         Machine_Process();
