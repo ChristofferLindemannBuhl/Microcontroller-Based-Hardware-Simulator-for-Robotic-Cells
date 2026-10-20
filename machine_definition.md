@@ -30,12 +30,22 @@ Programs
 | feature | option | default |
 | :---- | :---- | :---- |
 | Program bits | 2, more? | 2 |
-| Start trigger | Non-zero program bits, separate input | Non-zero program bits |
+| Start mode | Signal, program select | Signal |
+| Finished wait | 1, 2, 5, 10, 20s | 2s |
 | Process state | Processing, not processing, both | processing |
 | Start delay | 0-30s | 0.5s |
 | Cycle time | 1-3600s | 15s |
 | Cycle time by program | 1-3600s | optional |
 | End signal | Static, pulse, none | pulse |
+
+With **Signal** selected, a non-zero program code and the separate start input
+are both required to begin. With **Program** selected, a non-zero program code
+starts the machine sequence without the separate start input.
+The configured start delay and interlocks still apply in either mode. In
+**Program** mode, the machine stays in Finished for the configured finished
+wait, then starts another cycle if a non-zero program code is still selected.
+The **Finished wait** setting is only shown in **Program** mode. Set the program
+code to zero to prevent another automatic cycle.
 
 Safety and alarms  
 When the alarm is triggered on the machine, the machine outputs high on alarm output.  
@@ -74,4 +84,3 @@ The emulator doesn’t handle coordinating door, workholding and process control
 | Program select bit 2 | Program not running state |
 | Reset alarm | Program finished |
 | Program start | Machine alarm |
-

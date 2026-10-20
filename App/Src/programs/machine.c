@@ -60,6 +60,8 @@ typedef enum {
     MACHINE_SETTING_WORKHOLD_FEEDBACK,
     MACHINE_SETTING_WORKHOLD_TRAVEL,
     MACHINE_SETTING_WORKHOLD_INITIAL,
+    MACHINE_SETTING_START_TRIGGER,
+    MACHINE_SETTING_FINISH_DELAY,
     MACHINE_SETTING_PROCESS_STATE,
     MACHINE_SETTING_START_DELAY,
     MACHINE_SETTING_CYCLE_TIME,
@@ -91,6 +93,12 @@ static const ProgramSettingOption_t machine_position_options[] = {
 static const ProgramSettingOption_t machine_process_options[] = {
     {"Proc", 0}, {"Not proc", 1}, {"Both", 2}
 };
+static const ProgramSettingOption_t machine_start_trigger_options[] = {
+    {"Signal", 0}, {"Program", 1}
+};
+static const ProgramSettingOption_t machine_finish_delay_options[] = {
+    {"1s", 1}, {"2s", 2}, {"5s", 5}, {"10s", 10}, {"20s", 20}
+};
 static const ProgramSettingOption_t machine_start_delay_options[] = {
     {"0s", 0}, {"0.5s", 500}, {"1s", 1000}, {"5s", 5000},
     {"30s", 30000}
@@ -121,6 +129,8 @@ const ProgramSettingDescriptor_t Machine_Settings[MACHINE_SETTING_COUNT] = {
     {"Hold fb", machine_feedback_options, 4, 0},
     {"Hold time", machine_travel_options, 7, 1},
     {"Hold init", machine_position_options, 2, 1},
+    {"Start mode", machine_start_trigger_options, 2, 0},
+    {"Finish wait", machine_finish_delay_options, 5, 1},
     {"Proc state", machine_process_options, 3, 0},
     {"Delay", machine_start_delay_options, 5, 1},
     {"Cycle time", machine_cycle_options, 6, 2},
@@ -229,7 +239,7 @@ uint8_t MachineSettings_GetGroupSettingCount(MachineSettingsGroup_t group)
         case MACHINE_SETTINGS_GROUP_WORKHOLDING:
             return 4;
         case MACHINE_SETTINGS_GROUP_PROGRAMS:
-            return 8;
+            return (uint8_t)(9 + (Machine_GetSetting(MACHINE_SETTING_START_TRIGGER) != 0));
         case MACHINE_SETTINGS_GROUP_SIGNALS:
             return 2;
         case MACHINE_SETTINGS_GROUP_MAIN:
@@ -243,6 +253,8 @@ uint8_t MachineSettings_GetGroupSettingCount(MachineSettingsGroup_t group)
 uint8_t MachineSettings_GetSettingIndex(MachineSettingsGroup_t group, uint8_t row)
 {
     static const uint8_t program_setting_indices[] = {
+        MACHINE_SETTING_START_TRIGGER,
+        MACHINE_SETTING_FINISH_DELAY,
         MACHINE_SETTING_PROCESS_STATE,
         MACHINE_SETTING_START_DELAY,
         MACHINE_SETTING_CYCLE_TIME,
@@ -270,7 +282,10 @@ uint8_t MachineSettings_GetSettingIndex(MachineSettingsGroup_t group, uint8_t ro
         case MACHINE_SETTINGS_GROUP_WORKHOLDING:
             return (uint8_t)(MACHINE_SETTING_WORKHOLD_CONTROL + row);
         case MACHINE_SETTINGS_GROUP_PROGRAMS:
-            return program_setting_indices[row];
+            if (Machine_GetSetting(MACHINE_SETTING_START_TRIGGER) != 0 || row == 0) {
+                return program_setting_indices[row];
+            }
+            return program_setting_indices[row + 1];
         case MACHINE_SETTINGS_GROUP_SIGNALS:
             return (uint8_t)(MACHINE_SETTING_INPUT_POLARITY + row);
         case MACHINE_SETTINGS_GROUP_MAIN:
@@ -471,6 +486,18 @@ uint8_t Machine_GetProgramCode(void)
     return (uint8_t)(Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_1) | (Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_2) << 1));
 }
 
+/* Returns whether the configured start condition is currently active. */
+static uint8_t Machine_IsStartRequested(uint8_t program_code)
+{
+    if (program_code == 0) {
+        return 0;
+    }
+    if (Machine_GetSetting(MACHINE_SETTING_START_TRIGGER) != 0) {
+        return 1;
+    }
+    return Machine_ReadInput(MACHINE_INPUT_PROGRAM_START);
+}
+
 /* Returns the interlock error preventing a start, or NONE when ready. */
 static MachineError_t Machine_GetStartError(void)
 {
@@ -541,7 +568,7 @@ void Machine_Process(void)
     }
 
     const uint8_t program_code = Machine_GetProgramCode();
-    const uint8_t start_requested = Machine_ReadInput(MACHINE_INPUT_PROGRAM_START) && program_code != 0;
+    const uint8_t start_requested = Machine_IsStartRequested(program_code);
 
     if (machine_state != MACHINE_ERROR) {
         Machine_WriteAlarmOutput(0);
@@ -619,12 +646,23 @@ void Machine_Process(void)
             if (ProgramTimer_Expired(&machine_timer,Machine_GetCycleTimeMs())) {
                 end_pulse_active = 1;
                 ProgramTimer_Start(&end_pulse_timer);
+                ProgramTimer_Start(&machine_timer);
                 Machine_SetState(MACHINE_COMPLETE);
             }
             break;
 
         case MACHINE_COMPLETE:
-            if (!start_requested) {
+            if (Machine_GetSetting(MACHINE_SETTING_START_TRIGGER) != 0) {
+                const uint32_t finish_delay_ms =
+                    (uint32_t)Machine_GetSetting(MACHINE_SETTING_FINISH_DELAY) * 1000U;
+                if (ProgramTimer_Expired(&machine_timer, finish_delay_ms)) {
+                    start_armed = 1;
+                    if (Machine_GetSetting(MACHINE_SETTING_END_SIGNAL) != 1) {
+                        end_pulse_active = 0;
+                    }
+                    Machine_SetState(MACHINE_IDLE);
+                }
+            } else if (!start_requested) {
                 if (Machine_GetSetting(MACHINE_SETTING_END_SIGNAL) != 1) {
                     end_pulse_active = 0;
                 }
@@ -685,19 +723,7 @@ const char *Machine_GetStatus(void)
 {
     switch (machine_state) {
         case MACHINE_IDLE:
-            if (Machine_GetProgramCode() == 0) {
-                return "Select program";
-            }
-            if (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) && (door_position_open || door_moving)) {
-                return "Close the Door";
-            }
-            if (Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING) && (workhold_position_open || workhold_moving)) {
-                return "Close the Wh";
-            }
-            if (!Machine_ReadInput(MACHINE_INPUT_PROGRAM_START)) {
-                return "Ready: wait start";
-            }
-            return "Start requested";
+            return "Idle";
         case MACHINE_START_DELAY:
             return "Starting";
         case MACHINE_RUNNING:
