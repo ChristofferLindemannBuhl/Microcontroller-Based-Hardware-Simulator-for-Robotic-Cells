@@ -124,18 +124,32 @@ void Menu_Process(void)
 
 void Screen_DrawGripper(void)
 {
-    const char *output1_text = Gripper_GetOutput1() ? "Output1: ON" : "Output1: OFF";
-
     ssd1306_Fill(Black);
-    ssd1306_SetCursor(10, 10);
-    ssd1306_WriteString("Gripper Status", Font_7x10, White);
-    ssd1306_SetCursor(10, 30);
-    ssd1306_WriteString((char *)output1_text, Font_7x10, White);
-    ssd1306_SetCursor(10, 50);
-    ssd1306_WriteString("Press 'back'", Font_6x8, White);
-    //ssd1306_UpdateScreen();
-    Menu_FlushScreenDMA();
+    ssd1306_SetCursor(3, 1);
+    ssd1306_WriteString("Gripper", Font_6x8, White);
+    ssd1306_Line(0, 10, 127, 10, White);
 
+    ssd1306_SetCursor(3, 13);
+    ssd1306_WriteString((char *)Gripper_GetStatus(), Font_6x8, White);
+
+    static const char *const output_names[] = {
+        "Open", "With part", "No part"
+    };
+    for (uint8_t output = 1; output <= 3; output++) {
+        char output_text[24];
+        const uint8_t row_y = 23 + (output - 1) * 8;
+        snprintf(output_text, sizeof(output_text), "O%u %s",
+                 (unsigned int)output, output_names[output - 1]);
+        ssd1306_SetCursor(3, row_y);
+        ssd1306_WriteString(output_text, Font_6x8, White);
+        ssd1306_SetCursor(104, row_y);
+        ssd1306_WriteString(Gripper_GetOutput(output) ? "ON" : "OFF",
+                            Font_6x8, White);
+    }
+
+    ssd1306_SetCursor(3, 55);
+    ssd1306_WriteString("< Back", Font_6x8, White);
+    Menu_FlushScreenDMA();
 }
 
 void Screen_DrawTestIO(void)
@@ -430,11 +444,7 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
                         compact_hint_font, White);
 
     ssd1306_DrawBitmap(120, 0, bitmap_scrollbar_background, 8, 64, White);
-    const uint8_t visible_count =
-        setting_count < 4 ? setting_count : 4;
-    const uint8_t handle_height =
-        (uint8_t)(((uint16_t)scrollbar_height * visible_count +
-                   setting_count - 1) / setting_count);
+    const uint8_t handle_height = scrollbar_height / setting_count;
     const uint8_t scroll_range = scrollbar_height - handle_height;
     const uint8_t handle_y1 = scrollbar_top +
         (setting_count > 1
