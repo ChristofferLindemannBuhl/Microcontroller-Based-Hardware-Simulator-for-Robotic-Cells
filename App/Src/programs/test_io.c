@@ -1,44 +1,42 @@
 #include "programs.h"
 #include "menu.h"
 #include "plc_io.h"
-#include "program_timer.h"
+#include "program_settings.h"
 
 static const ProgramSettingOption_t test_io_boolean_options[] = {
-    {"ON", 1}, {"OFF", 0}
-};
-static const ProgramSettingOption_t test_io_numeric_options[] = {
-    {"0", 0}, {"10", 10}, {"20", 20}, {"30", 30}
+    {"OFF", 0}, {"ON", 1}
 };
 
 const ProgramSettingDescriptor_t TestIo_Settings[IO_TEST_SETTING_COUNT] = {
-    {"Setting1", test_io_boolean_options, 2, 0},
-    {"Setting2", test_io_boolean_options, 2, 0},
-    {"Setting3", test_io_boolean_options, 2, 0},
-    {"Setting4", test_io_boolean_options, 2, 0},
-    {"Setting5", test_io_boolean_options, 2, 0},
-    {"Setting6", test_io_numeric_options, 4, 0},
-    {"Setting7", test_io_numeric_options, 4, 0}
+    {"Output 1", test_io_boolean_options, 2, 0},
+    {"Output 2", test_io_boolean_options, 2, 0},
+    {"Output 3", test_io_boolean_options, 2, 0},
+    {"Output 4", test_io_boolean_options, 2, 0},
+    {"Output 5", test_io_boolean_options, 2, 0},
+    {"Output 6", test_io_boolean_options, 2, 0},
+    {"Output 7", test_io_boolean_options, 2, 0},
+    {"Output 8", test_io_boolean_options, 2, 0}
 };
 
 static volatile uint8_t output_states[8];
 static volatile uint8_t input_states[8];
-static ProgramTimer_t output_toggle_timer;
 
 void TestIo_Init(void)
 {
-    // Initialize all 8 inputs and outputs (1-based PLC indexing)
+    // Initialize inputs and apply the configured state to each output.
     for (uint8_t i = 0; i < 8; i++) {
         input_states[i] = PlcIo_ReadInput(i + 1);
-        output_states[i] = 1;
+        output_states[i] =
+            (uint8_t)ProgramSettings_GetValue(PROGRAM_TEST_IO, i);
         PlcIo_WriteOutput(i + 1, output_states[i]);
     }
-    ProgramTimer_Start(&output_toggle_timer);
     Menu_RequestRedraw();
 }
 
 void TestIo_Process(void)
 {
     uint8_t input_changed = 0;
+    uint8_t output_changed = 0;
 
     // Check all 8 inputs for state changes
     for (uint8_t i = 0; i < 8; i++) {
@@ -53,13 +51,18 @@ void TestIo_Process(void)
         Menu_RequestRedraw();
     }
 
-    // Toggle all 8 outputs periodically
-    if (ProgramTimer_Expired(&output_toggle_timer, 1000U)) {
-        for (uint8_t i = 0; i < 8; i++) {
-            output_states[i] = !output_states[i];
+    // Keep outputs aligned with their individual settings.
+    for (uint8_t i = 0; i < 8; i++) {
+        const uint8_t configured_output_state =
+            (uint8_t)ProgramSettings_GetValue(PROGRAM_TEST_IO, i);
+        if (configured_output_state != output_states[i]) {
+            output_states[i] = configured_output_state;
             PlcIo_WriteOutput(i + 1, output_states[i]);
+            output_changed = 1;
         }
-        ProgramTimer_Start(&output_toggle_timer);
+    }
+
+    if (input_changed || output_changed) {
         Menu_RequestRedraw();
     }
 }
