@@ -5,7 +5,7 @@
 #include "program_settings.h"
 
 #define GRIPPER_SETTING_COUNT 7
-#define IO_TEST_SETTING_COUNT 7
+#define IO_TEST_SETTING_COUNT 8
 #define MACHINE_SETTING_COUNT 23
 
 typedef enum {
