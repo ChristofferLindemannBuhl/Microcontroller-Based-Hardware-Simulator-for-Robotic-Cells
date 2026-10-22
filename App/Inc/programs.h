@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "program_settings.h"
 
-#define GRIPPER_SETTING_COUNT 7
+#define GRIPPER_SETTING_COUNT 4
 #define IO_TEST_SETTING_COUNT 8
 #define MACHINE_SETTING_COUNT 23
 
@@ -30,7 +30,8 @@ uint8_t TestIo_GetInput(uint8_t input_num);
 //Gripper
 void Gripper_Init(void);
 void Gripper_Process(void);
-uint8_t Gripper_GetOutput1(void);
+uint8_t Gripper_GetOutput(uint8_t output_num);
+const char *Gripper_GetStatus(void);
 
 // Machine
 void Machine_Init(void);
