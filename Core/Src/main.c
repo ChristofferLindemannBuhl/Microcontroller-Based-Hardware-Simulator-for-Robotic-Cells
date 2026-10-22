@@ -97,9 +97,9 @@ int main(void)
   MX_DMA_Init();
   MX_USART3_UART_Init();
   MX_USB_OTG_FS_PCD_Init();
-  MX_I2C2_Init();
   MX_ADC1_Init();
   MX_SPI1_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -181,13 +181,13 @@ int _write(int file, char *ptr, int len) {
 
 void HAL_I2C_MemTxCpltCallback(I2C_HandleTypeDef *hi2c) {
     // Check if the interrupt belongs to the I2C port used by the OLED
-    if (hi2c->Instance == hi2c2.Instance) { 
+    if (hi2c->Instance == hi2c1.Instance) { 
         ssd1306_DMA_TransferEndCallback();
     }
 }
 
 void HAL_I2C_ErrorCallback(I2C_HandleTypeDef *hi2c) {
-    if (hi2c->Instance == hi2c2.Instance) {
+    if (hi2c->Instance == hi2c1.Instance) {
         ssd1306_DMA_TransferEndCallback();
     }
 }
