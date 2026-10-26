@@ -24,7 +24,8 @@ program that runs while its item screen is active.
 | Joystick Y | PA3 / ADC1 channel 3 | Read by ADC1 with circular DMA. |
 | Controller button | PC3 / EXTI line 3 | Pull-up, both-edge interrupt; `controller_button_pressed` tracks its state and LD1 lights while held. |
 | Emergency button | PC5 / EXTI line 5 | Pull-up, both-edge interrupt; `emergency_button_pressed` tracks its state and LD2 lights while held. |
-| Onboard LEDs | LD1 (green), LD2 (blue) | Held-button indicators driven from the interrupt-updated state flags. |
+| User buttons 1–4 | PF11, PF12, PF15, PG14 / EXTI lines 11, 12, 15, 14 | Pull-up, both-edge interrupts; LD3 (red) lights while any of the four buttons is held. |
+| Onboard LEDs | LD1 (green), LD2 (blue), LD3 (red) | Held-button indicators; LD1/LD2 show the controller/emergency buttons and LD3 shows user buttons 1–4. |
 | SSD1306 OLED | I2C2: PF0 SDA, PF1 SCL | Configured for a 128x64 display at address `0x3C` (shifted for STM32 HAL). |
 | PLC I/O SPI bus | SPI1: PA5 SCK, PA6 MISO, PA7 MOSI | Shared serial bus for the PLC I/O devices. |
 | PLC input chip select | PD15 / `SPI_CS1` | Used by the PLC input read. |

@@ -59,6 +59,7 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define USER_Btn_Pin GPIO_PIN_13
 #define USER_Btn_GPIO_Port GPIOC
+#define USER_Btn_EXTI_IRQn EXTI15_10_IRQn
 #define MCO_Pin GPIO_PIN_0
 #define MCO_GPIO_Port GPIOH
 #define controller_x_Pin GPIO_PIN_0
@@ -72,6 +73,15 @@ void Error_Handler(void);
 #define emergency_btn_EXTI_IRQn EXTI9_5_IRQn
 #define LD1_Pin GPIO_PIN_0
 #define LD1_GPIO_Port GPIOB
+#define user_btn1_Pin GPIO_PIN_11
+#define user_btn1_GPIO_Port GPIOF
+#define user_btn1_EXTI_IRQn EXTI15_10_IRQn
+#define user_btn2_Pin GPIO_PIN_12
+#define user_btn2_GPIO_Port GPIOF
+#define user_btn2_EXTI_IRQn EXTI15_10_IRQn
+#define user_btn3_Pin GPIO_PIN_15
+#define user_btn3_GPIO_Port GPIOF
+#define user_btn3_EXTI_IRQn EXTI15_10_IRQn
 #define SPI_OUT_EN_Pin GPIO_PIN_9
 #define SPI_OUT_EN_GPIO_Port GPIOE
 #define LD3_Pin GPIO_PIN_14
@@ -102,6 +112,9 @@ void Error_Handler(void);
 #define TMS_GPIO_Port GPIOA
 #define TCK_Pin GPIO_PIN_14
 #define TCK_GPIO_Port GPIOA
+#define user_btn4_Pin GPIO_PIN_14
+#define user_btn4_GPIO_Port GPIOG
+#define user_btn4_EXTI_IRQn EXTI15_10_IRQn
 #define SWO_Pin GPIO_PIN_3
 #define SWO_GPIO_Port GPIOB
 #define LD2_Pin GPIO_PIN_7

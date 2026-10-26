@@ -34,6 +34,15 @@ static uint16_t adc_buffer[2];
 static volatile uint8_t controller_button_event_pending;
 static volatile uint32_t controller_button_last_edge_tick;
 static volatile uint32_t emergency_button_last_edge_tick;
+static GPIO_TypeDef *const user_button_ports[] = {
+    GPIOF, GPIOF, GPIOF, GPIOG
+};
+static const uint16_t user_button_pins[] = {
+    user_btn1_Pin, user_btn2_Pin, user_btn3_Pin, user_btn4_Pin
+};
+static uint32_t user_button_changed_ticks[4];
+static uint8_t user_button_candidate_pressed[4];
+static uint8_t user_button_pressed[4];
 static uint8_t y_axis_locked;
 static uint8_t x_axis_locked;
 static uint8_t selected_setting;
@@ -88,10 +97,16 @@ static uint8_t Controller_GetSettingIndex(void)
 
 static void Controller_UpdateButtonLeds(void)
 {
+    const uint8_t user_button_any_pressed =
+        user_button_pressed[0] || user_button_pressed[1] ||
+        user_button_pressed[2] || user_button_pressed[3];
+
     HAL_GPIO_WritePin(LD1_GPIO_Port, LD1_Pin,
                       controller_button_pressed ? GPIO_PIN_SET : GPIO_PIN_RESET);
     HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin,
                       emergency_button_pressed ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LD3_GPIO_Port, LD3_Pin,
+                      user_button_any_pressed ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 static void Controller_DebounceButton(GPIO_TypeDef *gpio_port, uint16_t pin,
@@ -126,6 +141,21 @@ static void Controller_UpdateButtonStates(void)
     Controller_DebounceButton(emergency_btn_GPIO_Port, emergency_btn_Pin,
                               &emergency_button_last_edge_tick,
                               &emergency_button_pressed, 0);
+    const uint32_t now = HAL_GetTick();
+    for (uint32_t i = 0; i < 4; ++i) {
+        const uint8_t is_pressed =
+            HAL_GPIO_ReadPin(user_button_ports[i], user_button_pins[i]) ==
+            GPIO_PIN_RESET;
+
+        if (is_pressed != user_button_candidate_pressed[i]) {
+            user_button_candidate_pressed[i] = is_pressed;
+            user_button_changed_ticks[i] = now;
+        } else if (is_pressed != user_button_pressed[i] &&
+                   (uint32_t)(now - user_button_changed_ticks[i]) >=
+                       BUTTON_DEBOUNCE_MS) {
+            user_button_pressed[i] = is_pressed;
+        }
+    }
 }
 
 static JoystickDirection_t Controller_ReadAxisDirection(
@@ -318,8 +348,16 @@ void Controller_Init(void)
         HAL_GPIO_ReadPin(controller_b_GPIO_Port, controller_b_Pin) == GPIO_PIN_RESET;
     emergency_button_pressed =
         HAL_GPIO_ReadPin(emergency_btn_GPIO_Port, emergency_btn_Pin) == GPIO_PIN_RESET;
-    controller_button_last_edge_tick = HAL_GetTick();
+    const uint32_t now = HAL_GetTick();
+    controller_button_last_edge_tick = now;
     emergency_button_last_edge_tick = controller_button_last_edge_tick;
+    for (uint32_t i = 0; i < 4; ++i) {
+        user_button_pressed[i] =
+            HAL_GPIO_ReadPin(user_button_ports[i], user_button_pins[i]) ==
+            GPIO_PIN_RESET;
+        user_button_candidate_pressed[i] = user_button_pressed[i];
+        user_button_changed_ticks[i] = now;
+    }
     __set_PRIMASK(primask);
 
     ProgramSettings_Init();
