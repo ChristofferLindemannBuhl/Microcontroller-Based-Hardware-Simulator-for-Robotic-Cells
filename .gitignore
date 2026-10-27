@@ -1,3 +1,15 @@
 build
 mx.scratch
 !.settings
+
+# Generated LaTeX files (keep Documentation sources and assets trackable)
+/Documentation/*.aux
+/Documentation/*.bbl
+/Documentation/*.blg
+/Documentation/*.fdb_latexmk
+/Documentation/*.fls
+/Documentation/*.log
+/Documentation/*.out
+/Documentation/*.pdf
+/Documentation/*.toc
+/Documentation/*.synctex.gz
