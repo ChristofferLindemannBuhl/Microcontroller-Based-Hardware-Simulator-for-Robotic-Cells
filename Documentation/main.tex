@@ -476,7 +476,7 @@ The Design section described the selected hardware and software architecture. Th
 
 \subsection{Hardware Schematic and Connections}
 \label{subsec: Hardware Schematic and Connections}
-Bringing together the individual subsystems into a cohesive hardware architecture requires careful consideration of power distribution, communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the RiACT industrial robot, the power conversion stage, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
+Figure \ref{fig:Full_Schematic} shows how the main parts of the simulator are connected. It includes the RiACT robot controller, the 24\,V power input, the voltage converter, the STM32 Nucleo-144, the X-NUCLEO-PLC01A1 expansion board, and the user interface. The connections carry power, user inputs, display data, and the PLC I/O signals.
 
 \begin{figure}[H]
 \centering
@@ -484,20 +484,20 @@ Bringing together the individual subsystems into a cohesive hardware architectur
 \caption{Complete system schematic and wiring overview}
 \label{fig:Full_Schematic}
 \end{figure}
-In the middle is the STM32 miocrocontroller. Everything is connected to this. To the right side we have the Oled display that is connected with 4 pins. VDD and GND powers the oled display and it runs on 3.3V. For communication, the oled display uses the I2C communication protocol. This requires SCL and SDA.SCL is ... and SDA is.... Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the oled display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage are connected to PC0 and PA3 which is set up as ADC. This means they take the analog voltage and converts it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. There is an emergency button that is a switch meaning when the button is clicked it will physically stay clicked until twisted. The 4 buttons are regular push buttons that will unclick when the user is no longer holding it down. All these are connected to ground and a GPIO pin. The GPIO's are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
+The STM32 is at the center of the schematic. The OLED display connects to the MCU with four wires: 3.3\,V, ground, SCL, and SDA. SCL carries the I2C clock, and SDA carries the I2C data. In this build, these signals use I2C1 on pins PB6 and PB9, as shown in the Nucleo pinout in Figure \ref{fig:nucleo144-pinout}.
+
+The thumbstick is also powered from 3.3\,V and ground. Its VRx and VRy outputs change voltage as the stick moves. These analog signals connect to PC0 and PA3, where the MCU's ADC converts them into values the firmware can read. The thumbstick's SW push-button connects to PC3. The separate latching emergency-stop button connects to PC5. Both inputs use pull-up resistors, so pressing a button connects its GPIO input to ground. The four additional panel buttons use the same active-low wiring and connect to GPIO inputs with pull-ups; unlike the controller and emergency-stop buttons, they are sampled by the firmware rather than configured as external interrupts.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=1\linewidth]{diagrams/plc-spi-connection.jpg}
-\caption{Complete system schematic and wiring overview}
+\caption{SPI connections between the STM32 and PLC expansion board}
 \label{fig:PLC SPI connection}
 \end{figure}
 
-The main star of the show is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. The communication with the plc board happens through the spi communication protocol. Therefore we need the 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
+The X-NUCLEO-PLC01A1 mounts on the STM32 through the Nucleo headers, as shown in Figure \ref{fig:PLC SPI connection}. The MCU communicates with the shield over SPI. SCK carries the serial clock, MOSI carries data from the MCU to the shield, and MISO carries data from the shield back to the MCU. CS1 selects the input device during an input read, while CS2 selects the output device during an output update. OUT\_EN is a GPIO control signal that enables the shield's output stages. These signals connect the MCU to the PLC interface without routing the robot's 24\,V I/O signals directly to the MCU pins.
 
-These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
-
-The PLC board is responsible for connecting to the robot controller from RIACT. These are connected with 24V, GND, 8 inputs and 8 outputs.
+On the industrial side, the PLC shield connects to the robot controller's 24\,V supply and ground, as well as its eight digital input and eight digital output channels. The supply also feeds the DC-DC converter, which provides the low-voltage supply used by the MCU and user interface. Figure \ref{fig:Full_Schematic} shows the overall wiring, while the PLC connection figure shows the SPI signals between the MCU and the expansion board.
 
 
 
