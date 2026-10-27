@@ -1,0 +1,663 @@
+\documentclass{article}
+
+% Language setting
+% Replace `english' with e.g. `spanish' to change the document language
+\usepackage[english]{babel}
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+% Useful packages
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{dirtree}
+\usepackage{xcolor}
+\usepackage{listings}
+
+
+\titleformat{\paragraph}{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
+\titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
+
+\title{Microcontroller-Based Hardware Simulator for Robotic Cells}
+\author{Christoffer Buhl s211235}
+
+\begin{document}
+\maketitle
+
+\hrule
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.3\linewidth]{DTU.png}
+\end{figure}
+\hrule
+\vspace{.25cm}
+
+% Supervisor sections side by side
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+    \textbf{DTU Supervisor:} \\
+    Henrik Tange \\
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+    \textbf{Company Supervisor:} \\
+    Stevan Lezaja \\
+\end{minipage}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\linewidth]{box.jpeg}
+\end{figure}
+This is a placeholder for a photo of the real thing
+
+
+\newpage
+
+%--------------------------------------------------------------------------------------------------
+\begin{abstract}
+
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+Praesent fermentum arcu non hendrerit convallis. Sed ornare orci quis ipsum elementum, a finibus lorem sodales. Etiam at gravida turpis, at aliquam nisi. Etiam mattis nunc vitae massa aliquam, non tempus purus venenatis. Fusce posuere congue lectus, ut imperdiet justo. Curabitur a egestas nunc. Etiam nisl justo, placerat id urna posuere, efficitur porta leo. Cras neque ex, mattis non ligula non, dapibus varius eros. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos. Praesent finibus ligula ut eros blandit luctus.
+
+Maecenas ac lectus ut sapien feugiat euismod. Pellentesque aliquet elementum felis id sagittis. Duis eu laoreet arcu. Suspendisse eu tempor mauris, ac rhoncus lorem. Aliquam venenatis tempor bibendum. Ut eget odio in mi eleifend elementum. Curabitur vitae venenatis ipsum, quis posuere odio. Curabitur sit amet arcu nisi. Phasellus tempor interdum risus, a blandit ante facilisis eget. Quisque volutpat, nisl sit amet porta blandit, risus magna imperdiet elit, convallis mollis purus ipsum vitae dolor. Duis venenatis mattis dui, sed pulvinar sem dignissim non. Donec at erat sed risus efficitur cursus.
+
+Donec in ornare ligula. Quisque malesuada semper elementum. Etiam eros leo, faucibus quis est eu, consequat sagittis urna. Fusce a finibus ante, quis viverra velit. Proin felis ligula, cursus sed varius ac, blandit nec tellus. Nunc egestas convallis ipsum. Mauris sollicitudin ullamcorper mi, nec mattis felis malesuada non. Ut in mattis augue. Aenean interdum diam ornare augue rutrum, sed rhoncus elit pharetra. Nam euismod faucibus arcu, tincidunt ornare eros pulvinar ut. Cras aliquam leo sed viverra condimentum. Vestibulum dictum suscipit malesuada. Curabitur nulla lorem, commodo quis placerat eget, feugiat id sem. Maecenas suscipit, dui eget maximus dapibus, justo purus fermentum purus, non volutpat neque est in eros. In blandit ultrices ipsum ut posuere.
+
+Curabitur dignissim purus ut porta semper. Vivamus aliquam orci vel nisl facilisis maximus. Vivamus malesuada, ligula et mollis scelerisque, orci ligula rutrum erat, quis rutrum lorem massa at enim. Duis sollicitudin sed neque vel vestibulum. Vivamus nec eros enim. Praesent in nisl dictum, semper metus ac, pulvinar ex. Phasellus vel congue lacus. 
+\end{abstract}
+
+\newpage
+
+%--------------------------------------------------------------------------------------------------
+
+{
+\hypersetup{linkcolor=black}
+\tableofcontents
+}
+\newpage
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Introduction}
+
+\subsection{Background}
+Industrial automation relies heavily on advanced robotic systems to maintain high efficiency, precision, and flexibility in modern manufacturing. As the complexity of robotic tasks increases, the development and verification of robust robot control software become critical bottlenecks in project timelines. Ensuring that these programs function safely and efficiently before deployment is essential for minimizing costly integration errors on the factory floor.
+
+\subsection{The problem}
+Traditionally, developing and validating robot programs requires the physical presence of the cell's peripheral hardware. In practice, this hardware is frequently expensive, tied up in active production, or delayed in delivery. Consequently, software development and testing are often stalled until the late stages of a project, severely compressing the commissioning window and increasing the risk of unforeseen bugs and hardware damage.
+
+\subsection{The solution}
+Most cell peripherals (such as machines, grippers, feeders, and fixtures) communicate with the robot-controller through a standardized set of 24\,V digital I/O signals governed by predictable handshake protocols. By accurately reproducing these signals and their timing constraints, the robot controller can be tricked into interacting with a simulated environment. This approach allows comprehensive robot program development and testing to take place long before the physical hardware is available.
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Research Questions and Objectives}
+
+\subsection{Problem Statement and Research Question}
+Main question: To what extent can a microcontroller-based 24\,V I/O emulator replace physical robotic-cell peripherals during the development and validation of robot programs?
+
+Sub-questions:
+\begin{enumerate}
+    \item Which properties of a peripheral's I/O behaviour (signal levels, handshake sequence, timing, fault states) must be reproduced for a robot program to be considered validated against the emulator?
+    \item Which hardware architecture satisfies industrial 24\,V I/O requirements such as isolation, protection, and sourcing/sinking behaviour, within the cost and size constraints of a bench-top device?
+    \item How must the firmware be structured so that device programs are interchangeable by a user without embedded development tooling?
+\end{enumerate}
+
+\subsection{Objective}
+To design, build, and validate a self-contained device that connects to a robot controller over 24\,V digital I/O and runs interchangeable programs, each reproducing the input/output behaviour of a typical cell peripheral.
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Requirements}
+\label{sec:requirements}
+This section outlines the functional and non-functional specifications governing the design, implementation, and evaluation of the emulation system.
+
+\subsection{Functional Requirements}
+The functional specifications define the operational capabilities and core behavior of the device. 
+
+\begin{itemize}
+    \item Bidirectional interface to a robot controller's 24\,V digital IO, both sourcing and sinking outputs.
+    \item Channel count sufficient for the selected device programs. As an indication, 8 inputs and 8 outputs, to be confirmed at project start.
+    \item At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
+    \item Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
+    \item Timing behaviour is deterministic and documented per program.
+\end{itemize}
+
+\subsection{Non-functional Requirements}
+The non-functional specifications establish the reliability, safety, usability, and physical constraints required for practical deployment.
+
+\begin{itemize}
+    \item Galvanic isolation between the robot controller side and the microcontroller side.
+    \item Protection against short circuit, overvoltage, and reverse polarity.
+    \item Enclosure suitable for lab bench and cell use, with clearly labelled IO terminals.
+    \item Documentation sufficient for a third party to reproduce, operate, and extend the device.
+\end{itemize}
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Analysis}
+\label{sec:analysis}
+
+To turn the requirements from Section \ref{sec:requirements} into a working prototype, we need to break down the system into a few key areas. This section looks at the practical challenges of mixing industrial hardware with low-voltage electronics, and how we need to structure our software to keep everything running smoothly and responsively.
+
+\subsection{Electrical Interfacing and Operational Context}
+One of the first major hurdles in this project is the electrical mismatch between the robot and our microcontroller (MCU). The industrial robot operates on a 24V standard, which is great for pushing signals over long cables without picking up noise. However, typical MCUs operate at much lower voltages, like 3.3V or 5V. 
+
+If we were to connect a 24V signal straight to the MCU, it would instantly fry the board. So, we need a reliable way to act as a middleman. We have to step down the 24V signals coming from the robot so the MCU can read them safely, and step up the 3.3V signals coming from the MCU so the robot can understand them. Just using simple resistors or basic transistors isn't enough here; we need proper galvanic isolation (like optocouplers) to physically separate the high-voltage industrial side from our sensitive low-voltage logic. This protects our hardware from ground loops or sudden voltage spikes.
+
+Additionally, the simulator must get its power from the robotic cell's existing 24V supply for easier usage. Stepping 24V down to 3.3V requires a switching regulator (DC-DC buck converter) to ensure stable and efficient power delivery to the MCU system.
+
+\subsection{Hardware Requirements and Human-Machine Interface}
+When picking the MCU for this project, we have to keep our end goal in mind: we are building a lab tool for testing and rapid prototyping, not a mass-produced consumer gadget where every millimeter of space counts. Because of this, we prioritize flexibility and ease of use over extreme miniaturization. A standard, well-supported development board with an Arduino-style pin layout is perfect for this. It gives us plenty of General Purpose Input/Outputs (GPIOs) and makes it incredibly easy to swap out hardware or expand the system later. We don't need fancy features like Wi-Fi or Bluetooth; we just need a fast, reliable processor that handles I/O consistently.
+
+Beyond the main processor, we also need a way for the user to actually interact with the device. If an engineer has to plug the simulator into a laptop every time they want to switch from testing a "gripper" to testing a "machine," the device loses its convenience on the factory floor. Therefore, we need a built-in user interface consisting of:
+\begin{itemize}
+    \item \textbf{Visual Feedback:} A small, clear screen to display menus, show which program is running, and monitor live I/O status.
+    \item \textbf{Physical Controls:} Intuitive inputs, like a thumbstick and a push-button, so the user can easily navigate menus and trigger events right from the device itself.
+\end{itemize}
+
+\subsection{Software Architecture and Concurrency}
+To emulate realistic machine and gripper behavior, the software architecture must handle multiple concurrent tasks: polling user inputs, updating the display, and, most importantly, processing high-speed industrial I/O. 
+
+If these processes were implemented sequentially in a standard "super-loop," blocking functions—such as rendering graphics to a display—could delay I/O responses, violating the deterministic timing requirements of industrial handshake protocols. To solve this, the software must be controlled by a Real-Time Operating System (RTOS). An RTOS allows the software to be divided into independent, prioritized tasks. By assigning the highest priority to the I/O processing and simulation logic, the system guarantees that robotic communication remains deterministic, while lower-priority tasks like UI rendering utilize the remaining CPU idle time.
+
+Keeping the code modular is just as important. We want to organize our software so that different parts don't collide or block eachother. For example, a dedicated UI task should be the only thing allowed to talk to the screen. If other parts of the program want to show something, they have to send a message to the UI task rather than trying to draw to the screen directly.
+
+Finally, state and resource management must be implemented to manage the distinct simulation programs (e.g., machine vs. gripper). Because these simulations share the same physical I/O pins, they cannot be active simultaneously. The software architecture must include a central state-machine mechanism controlled by the UI. This mechanism ensures mutual exclusion, loading only one set of simulation logic into memory at a time and giving it exclusive access to read and write to the peripheral I/O layer.
+
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Design}
+
+\subsection{System-Level Architecture}
+Now that we have established what the system needs to do in Section \ref{sec:analysis}, we can look at how the actual hardware comes together. Before diving into individual components, it helps to take a step back and look at how the main pieces interact.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/system-overview.png}
+\caption{A general overview of the system}
+\label{fig:system_overview}
+\end{figure}
+
+Figure \ref{fig:system_overview} shows the overall layout of the hardware system, with individual components examined in further detail in the following section. At the center of the architecture is the microcontroller unit (MCU), which acts as the central processing unit to coordinate all system operations. To implement user interaction and cell selection, an OLED display provides visual feedback for menu navigation, which is managed via physical control inputs consisting of a thumbstick joystick and a push-button. 
+\newline
+
+For industrial communication, a dedicated 24V I/O interface connects the simulator to the industrial robot, allowing it to handle 24V signals safely without exposing the low-voltage MCU to potentially damaging voltage levels. The entire simulator is powered by the robot cell’s 24V power supply, which feeds the I/O interface directly. A DC-DC buck converter then steps the voltage down to a stable 3.3V to power the MCU, display, and control buttons, ensuring that each component receives the appropriate voltage.
+
+
+\subsection{Individual Parts and their Architecture}
+With the high-level concept in place, we chose specific hardware components that fit our needs for performance, reliability, and ease of integration. The following subsections go through each component and explain why it was chosen.
+
+\subsubsection{Microcontroller Unit (MCU)}
+The central processor needs enough memory and speed to run our RTOS, manage the UI, and handle fast I/O timing with the robot without stuttering.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{diagrams/stm32-nucleo-board.jpeg}
+\caption{STM32 Nucleo-144 development board}
+\label{fig:stm32-nucleo-board}
+\end{figure}
+
+For this application, we selected the STM32 Nucleo-144 development board (shown in Figure \ref{fig:stm32-nucleo-board}). It offers plenty of processing power and a generous number of GPIO pins. While a smaller board like the Nucleo-64 could technically run the basic code, picking the Nucleo-144 gave us extra headroom and pin availability, making future expansion much easier.
+
+
+The STM32 platform was an obvious choice because of its strong community support, solid development tools, and proven reliability in embedded applications. Using a standard development board also drastically sped up prototyping, since its standardized headers made connecting peripherals quick and straightforward. 
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/nucleo144-pinout.png}
+\caption{Pinout of the NUCLEO 144}
+\label{fig:nucleo144-pinout}
+\end{figure}
+
+As shown in Figure \ref{fig:nucleo144-pinout}, the Nucleo-144 gives us access to hardware peripherals like SPI, I2C, and ADCs (a complete pinout overview can be found in Appendix \ref{app:nucleo_pinout}). The built-in debugger also made programming and debugging the device straightforward.
+Another important detail is that, its header layout allowed us to plug an off-the-shelf 24V I/O shield directly onto the board, as described next.
+
+
+\subsubsection{24V I/O expansion board}
+
+\begin{figure}[H]
+    \centering
+    % Første figur til venstre
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \includegraphics[width=1\linewidth]{diagrams/X-NUCLEO-PLC01A1.png}
+        \caption{The X-NUCLEO-PLC01A1 industrial I/O expansion board.}
+        \label{fig:X-NUCLEO-PLC01A1}
+    \end{minipage}
+    \hfill
+    % Andet figur til højre
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=1\linewidth]{diagrams/X-NUCLEO-PLC-STM32-PLUGGED.png}
+        \caption{The X-NUCLEO-PLC01A1 mounted on top of a STM32-NUCLEO development board.}
+        \label{fig:X-NUCLEO-PLC-STM32-PLUGGED}
+    \end{minipage}
+\end{figure}
+
+To safely interface our low-voltage board with the robot's 24V signals, we selected the X-NUCLEO-PLC01A1 industrial I/O expansion board (shown in Figure \ref{fig:X-NUCLEO-PLC01A1}). Instead of designing a custom PCB from scratch with optocouplers and level shifters, which would have consumed valuable development time and increased the risk of hardware failure during testing, this shield provided an off-the-shelf, pre-certified industrial solution. As shown in Figure \ref{fig:X-NUCLEO-PLC-STM32-PLUGGED}, it mounts directly onto the STM32 Nucleo board using standardized Arduino UNO R3 headers, giving us a clean, robust, and plug-and-play architecture without loose wires or breadboards.
+
+Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications outlined in Section \ref{sec:requirements}:
+
+\begin{itemize}
+    \item \textbf{24V Channel Count and Signaling:} The board fulfills the functional requirement for channel count by providing exactly 8 industrial 24V digital inputs and 8 high-side 24V digital outputs, perfectly matching our target peripheral handshaking requirement.
+    \item \textbf{Galvanic Isolation and SPI Interface:} To meet our non-functional safety requirements, the shield provides full galvanic isolation between the 24V industrial and the 3.3V logic side. Because the board communicates with the MCU strictly through a dedicated SPI bus (and chip-select lines), the MCU never directly touches any high-voltage lines. All I/O state data passes through a galvanic isolation barrier, protecting the microcontroller from voltage surges, ground loops, and electrical noise coming from the robot controller.
+    \item \textbf{Industrial Protection Mechanisms:} The shield incorporates built-in hardware protections including short-circuit protection, thermal shutdown, overvoltage clamping, and reverse-polarity protection on the power terminals, making the device sturdy enough for lab experiments and factory floor testing.
+    \item \textbf{Usability and Diagnostics:} The onboard screw terminals provide clear, labelled connection points for field wiring, while individual status LEDs for every input, output, and alarm state offer instant visual feedback for debugging signals without needing external measurement tools.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/plc-pinout-layout.png}
+\caption{Schematic overview of the X-NUCLEO-PLC01A1}
+\label{fig:plc-pinout-layout}
+\end{figure}
+
+Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side. The CLT01-38SQ7 handles digital inputs by stepping down incoming 24V signals into MCU-friendly logic levels with noise filtering and galvanic isolation. For outputs, the VNI8200XP solid-state high-side driver safely controls up to eight 24V outputs. Because these ICs pass data to and from the MCU over a digital SPI interface as shown in figure \ref{fig:hardware-software-layout description}, the microcontroller logic is kept completely isolated from the 24V industrial domain.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/hardware-software-layout description.png}
+\caption{PLC shield communication}
+\label{fig:hardware-software-layout description}
+\end{figure}
+
+
+\subsubsection{Display and Control buttons}
+
+To keep the simulator convenient on the factory floor, users should be able to pick programs and view live status right on the device without bringing out a laptop.
+
+\begin{figure}[H]
+\centering
+% Første figur til venstre
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11.jpg}
+\caption{SSD1306 Oled 2.42" display}
+\label{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}
+\end{minipage}
+\hfill
+% Andet figur til højre
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/thumbstick.jpeg}
+\caption{Controller Thumbstick}
+\label{fig:thumbstick}
+\end{minipage}
+\end{figure}
+
+For visual feedback, we chose a 2.42-inch OLED display (Figure \ref{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}) using the I2C protocol. It gives high contrast and clear readability from wide viewing angles, and a size that makes text easy to read. For input, we pair it with a standard thumbstick joystick with an integrated push-button (Figure \ref{fig:thumbstick}), which provides intuitive menu navigation.
+
+Add more buttons?
+
+\subsubsection{DC-DC Buck Converter}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\linewidth]{diagrams/Step-down-LM2596-Buck-Power-Converter-Module-DC-123V-To-30V.jpg}
+\caption{LM2596 Step down regulator}
+\label{fig:Step-down-LM2596-Buck-Power-Converter-Module-DC-123V-To-30V}
+\end{figure}
+Since the system is powered from the robot's 24V supply but the MCU and display need 3.3V, we needed a reliable voltage step-down stage. As shown in Figure \ref{fig:Step-down-LM2596-Buck-Power-Converter-Module-DC-123V-To-30V}, we chose an LM2596-based DC-DC buck converter. Dropping 24V to 3.3V with a standard linear regulator would waste a lot of power and generate dangerous amounts of heat. The switching buck converter solves this by stepping down the voltage with high efficiency, keeping everything cool and stable.
+
+
+\subsection{Communication Protocols}
+\label{sub:communication_protocols}
+Each periphal communcaties through a communication protocol.
+
+\begin{itemize}
+    \item \textbf{X-NUCLEO-PLC01A1 Interface (SPI):}
+    The PLC expansion board communicates with the STM32 via the Serial Peripheral Interface (SPI) bus alongside chip-select GPIO lines, as specified by the shield's hardware architecture. Operating over SPI enables full-duplex transfers, allowing output data to be sent to the VNI8200XP driver while reading input states from the CLT01-38SQ7 simultaneously. Interrupt-driven SPI transfers ensure predictable timing without blocking other tasks.
+    
+    \item \textbf{OLED Display Interface (I2C):}
+    The OLED screen connects over the I2C bus using two data wires (SDA and SCL) plus power. To keep display rendering smooth, graphics are prepared in a frame buffer in memory and sent to the screen in quick bursts, preventing visual glitches or flickering.
+    
+    \item \textbf{Thumbstick and Control Input (ADC \& GPIO):}
+    The thumbstick uses two analog axes ($X$ and $Y$) sampled continuously by the MCU's internal Analog-to-Digital Converter (ADC). The $X$-axis controls horizontal movement for navigating between screens or confirming options, while the $Y$-axis handles vertical deflection for scrolling through menu items. The integrated push-button is connected to a digital GPIO pin with an internal pull-up resistor and hardware debouncing logic, triggering an instant interrupt whenever pressed.
+\end{itemize}
+
+
+\subsection{Software Architecture and Program Modularity}
+
+Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific simulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output simulation programs.
+
+\subsubsection{User Interface}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{diagrams/menu_navigation_state.jpg}
+\caption{UI state machine}
+\label{fig:ui_state_machine}
+\end{figure}
+Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available simulation programs, such as the machine, gripper or io-test modules.
+
+Hovering over a program and pressing right on the thumbpad selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thubmstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
+
+\subsubsection{Program Structure using a Real Time Operating System}
+
+To achieve this behavior, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/high_level_system_architecture.drawio.png}
+\caption{High-Level System Architecture}
+\label{fig:high_level_system_architecture}
+\end{figure}
+
+Figure \ref{fig:high_level_system_architecture} illustrates a high-level overview of the program structure and runtime lifecycle. Execution begins in `main.c`, where hardware peripherals and core system components are initialized before handing control over to the RTOS scheduler. Once started, the scheduler manages task execution based on priority and frequency.
+
+The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialization function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
+\begin{itemize}
+    \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
+    \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
+    \item \textbf{PlcIoTask}: Manages the low-level interface and state for the industrial inputs and outputs.
+    \item \textbf{ProgramRunnerTask}: Executes the currently selected simulation program. By isolating simulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, simulation logic interacts directly with `PlcIoTask` to safely request and update states.
+\end{itemize}
+
+Inter-task communication is decoupled using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize simulation progress with the user interface and physical hardware states.
+
+
+\subsubsection{Files and Functions}
+As outlined in the previous section, each system responsibility and task requires dedicated implementation logic, which is structured into separate source and header files. 
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/files_and_functions.drawio.png}
+\caption{High-Level System Architecture}
+\label{fig:files_and_functions}
+\end{figure}
+
+Figure \ref{fig:files_and_functions} maps out the file organization and their primary public functions. Each core module follows a standardized structure, featuring initialization and continuous processing routines (`Init` and `Process`). Additionally, the `menu.c` module contains specialized rendering functions—such as screen-specific drawing routines for the gripper, door, and camera simulations—to manage the dynamic content shown on the OLED display.
+
+Furthermore, Figure \ref{fig:files_and_functions} highlights the underlying hardware abstraction layer and communication dependencies. The `menu.c` module relies on the `ssd1306` driver to communicate with the microcontroller over the I2C bus. Similarly, `controller.c` interfaces with hardware inputs via the Analog-to-Digital Converter (ADC), while `plc\_io.c` manages industrial inputs and outputs via SPI communication with the X-NUCLEO-PLC01A1 shield, as previously detailed in section \ref{sub:communication_protocols} \nameref{sub:communication_protocols}.
+
+
+
+
+
+\subsubsection{Simulation Programs}
+
+Add sequence diagram for each individual program
+
+
+\subsection{Physical Enclosure}
+This is where we design a case for the simulator. Remember to add another section in the implementation that has focus on the wiring
+
+\begin{figure}[H]
+\centering
+% Første figur til venstre
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/casing1.jpg}
+\caption{Case front view}
+\label{fig:Casing Front View}
+\end{minipage}
+\hfill
+% Andet figur til højre
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/casing2.jpg}
+\caption{Case back view}
+\label{fig:Casing Back View}
+\end{minipage}
+\end{figure}
+Explain this ...
+
+\begin{figure}[H]
+\centering
+% Første figur til venstre
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/bottom.jpg}
+\caption{Bottom case}
+\label{fig:Case Bottom}
+\end{minipage}
+\hfill
+% Andet figur til højre
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/middle.jpg}
+\caption{Middle case}
+\label{fig:Case Middle}
+\end{minipage}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+% Første figur til venstre
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/top.jpg}
+\caption{Top case}
+\label{fig:Case Top}
+\end{minipage}
+\hfill
+% Andet figur til højre
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\includegraphics[width=1\linewidth]{diagrams/case/btn.jpg}
+\caption{Button Cap}
+\label{fig:Button Cap}
+\end{minipage}
+\end{figure}
+
+Each individual part and button cap
+
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Implementation}
+
+\subsection{Hardware Schematic and Connections}
+\label{subsec: Hardware Schematic and Connections}
+Bringing together the individual subsystems into a cohesive hardware architecture requires careful consideration of power distribution, communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the RiACT industrial robot, the power conversion stage, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/Full_Schematic.jpg}
+\caption{Complete system schematic and wiring overview}
+\label{fig:Full_Schematic}
+\end{figure}
+In the middle is the STM32 miocrocontroller. Everything is connected to this. To the right side we have the Oled display that is connected with 4 pins. VDD and GND powers the oled display and it runs on 3.3V. For communication, the oled display uses the I2C communication protocol. This requires SCL and SDA.SCL is ... and SDA is.... Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the oled display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage are connected to PC0 and PA3 which is set up as ADC. This means they take the analog voltage and converts it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. There is an emergency button that is a switch meaning when the button is clicked it will physically stay clicked until twisted. The 4 buttons are regular push buttons that will unclick when the user is no longer holding it down. All these are connected to ground and a GPIO pin. The GPIO's are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/plc-spi-connection.jpg}
+\caption{Complete system schematic and wiring overview}
+\label{fig:PLC SPI connection}
+\end{figure}
+
+The main star of the show is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. The communication with the plc board happens through the spi communication protocol. Therefore we need the 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
+
+These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
+
+The PLC board is responsible for connecting to the robot controller from RIACT. These are connected with 24V, GND, 8 inputs and 8 outputs.
+
+
+
+\subsection{Firmware Development and Structure}
+The firmware basement is genereted from the stm32 framework cubemx. In this platform it was made possible to uyse their interface to setup the peripherels as described in the previous section \ref{subsec: Hardware Schematic and Connections}.
+This then generated the code where the drivers for the code is set up using the Hardware Abstraction Layer (HAL). "Insert photo of cubemx interface".
+
+\subsubsection{Code Structure}
+The code is split into folders so that the generated hardware support stays separate from the application logic. This makes it easier to find the code we need to change without mixing it with the lower-level libraries.
+
+\dirtree{%
+.1 Microcontroller-Based-Hardware-Simulator-for-Robotic-Cells/.
+.2 App/\DTcomment{Application code}.
+.3 Inc/\DTcomment{Application headers}.
+.3 Src/\DTcomment{Application source files}.
+.4 programs/\DTcomment{Machine, gripper, and I/O test}.
+.2 Core/\DTcomment{STM32CubeMX-generated startup and peripheral code}.
+.2 Drivers/\DTcomment{CMSIS, STM32 HAL, and SSD1306 display driver}.
+.2 Middlewares/\DTcomment{FreeRTOS}.
+.2 cmake/\DTcomment{Build configuration}.
+.2 CMakeLists.txt.
+}
+
+The \texttt{Core} folder contains the startup code and peripheral configuration generated by STM32CubeMX. The \texttt{Drivers} folder contains the STM32 Hardware Abstraction Layer (HAL), the CMSIS device support, and the SSD1306 display driver. FreeRTOS is kept under \texttt{Middlewares}. These folders provide the basic platform that the application uses to communicate with the board's peripherals and run its tasks.
+
+The project-specific firmware is kept in \texttt{App}. Its \texttt{Inc} folder contains the public headers, and \texttt{Src} contains their implementations. The main modules are:
+\begin{itemize}
+    \item \textbf{Controller:} Reads and processes the thumbstick and button inputs.
+    \item \textbf{Menu:} Draws the OLED screens and manages the information shown to the user.
+    \item \textbf{PLC I/O:} Reads the eight industrial inputs and updates the eight outputs through the PLC expansion board.
+    \item \textbf{Program settings and timer:} Provides shared support for configurable program options and non-blocking timing.
+    \item \textbf{Simulation programs:} Keeps the machine, gripper, and I/O test logic in separate source files under \texttt{Src/programs}.
+\end{itemize}
+
+The headers define the functions that other modules can use, while each source file keeps the implementation for its own responsibility. For example, a simulation program can use the PLC I/O interface to read an input or request an output change without needing to handle SPI communication itself. CMake then combines the application files with the generated platform code and supporting libraries when building the firmware.
+
+\subsubsection{Application Startup and FreeRTOS Tasks}
+The firmware starts in \texttt{main.c}. It initializes the HAL, configures the system clock, and initializes the board peripherals used by the application, including GPIO, DMA, ADC, SPI, and I2C. It then initializes the RTOS kernel, calls \texttt{MX\_FREERTOS\_Init()} to create the RTOS objects and application tasks, and starts the scheduler with \texttt{osKernelStart()}. After this call, task execution is managed by FreeRTOS rather than by the main loop.
+
+The tasks are created in \texttt{freertos.c} using CMSIS-RTOS functions. Each task is assigned a stack size and priority in its task attributes. The current priorities are:
+\begin{itemize}
+    \item \textbf{ProgramRunTask:} High priority.
+    \item \textbf{PlcIoTask:} Above-normal priority.
+    \item \textbf{ControllerTask:} Normal priority.
+    \item \textbf{MenuTask:} Low priority.
+\end{itemize}
+These settings determine the relative scheduling priority when tasks are ready to run. The tasks also use RTOS objects created during initialization, including the menu message queue and the semaphore used by the display driver.
+
+Each task entry function calls its module's initialization function once before entering its continuous loop. It then calls that module's processing function repeatedly: \texttt{Controller\_Init()} followed by \texttt{Controller\_Process()}, \texttt{Menu\_Init()} followed by \texttt{Menu\_Process()}, and \texttt{PlcIo\_Init()} followed by \texttt{PlcIo\_Process()}. The program runner follows the same pattern for the selected simulation, but it is initially suspended. When resumed, it initializes the selected program if needed, repeatedly calls that program's \texttt{Process()} function, and delays for 10\,ms between calls. The program runner is suspended again when the program is stopped.
+
+\subsubsection{Controller}
+The controller module connects the physical controls to the menu and program runner. It is implemented in\texttt{ controller.c}, with the functions used by other parts of the firmware declared in\texttt{ controller.h}. The controller runs as its own FreeRTOS task. During initialization, it records the current button states, initializes the program settings, starts the joystick ADC conversions using DMA, and sends the initial menu state to the display task.
+
+The joystick has two analog axes. ADC1 is configured for continuous conversion of both axes, and DMA repeatedly writes the latest 12-bit readings into a two-value buffer. The controller reads the $Y$-axis value from the first slot and the $X$-axis value from the second. Values below 500 or above 3500 are treated as a directional movement; the intermediate range prevents small electrical variations around the center from causing menu movement. After a direction is accepted, that axis is locked until the stick returns to the center range between 1500 and 2500. This means holding the joystick in one direction produces one menu step rather than repeating continuously.
+
+The direction mapping depends on the axis: low and high $Y$ readings mean up and down, while low and high $X$ readings mean left and right. The main parts of the threshold logic are shown in Listing \ref{lst:joystick-threshold}.
+\begin{lstlisting}[
+    language=C,
+    caption={Joystick threshold and axis re-arming logic},
+    label={lst:joystick-threshold},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+if (*axis_locked) {
+    if (value > JOYSTICK_CENTER_LOW && value < JOYSTICK_CENTER_HIGH) {
+        *axis_locked = 0;
+    }
+    return JOYSTICK_NONE;
+}
+
+if (value < JOYSTICK_LOW_THRESHOLD) {
+    *axis_locked = 1;
+    return low_direction;
+}
+if (value > JOYSTICK_HIGH_THRESHOLD) {
+    *axis_locked = 1;
+    return high_direction;
+}
+\end{lstlisting}
+
+Button handling is split between the interrupt callback and the controller task. The GPIO interrupt callback records the time of an edge for the thumbstick button and the emergency button, but does not perform menu work inside the interrupt. The controller task checks the pins after they have remained stable for 30\,ms. A debounced press of the thumbstick button creates a click event, which the task takes atomically before processing it. The four additional panel buttons are sampled and debounced in the task as well; their states, along with the thumbstick and emergency button states, are reflected by the board LEDs. This keeps button bounce from generating repeated actions while leaving the longer menu and program operations in task context.
+
+Whenever a control changes the selected screen, item, or setting, the controller packs the current view state and sends it to the menu task through a message queue. The controller does not draw directly to the OLED. This keeps display access in the menu task and lets the controller return to input processing without waiting for a screen update. Program start and stop requests are similarly passed through the program-run interface, so the controller handles navigation while the program task handles simulation execution.
+
+\subsubsection{Menu}
+The menu is implemented in \texttt{menu.c}, with its public functions declared in \texttt{menu.h}. The Menu task calls \texttt{Menu\_Init()} once to initialize the SSD1306 display, then repeatedly calls \texttt{Menu\_Process()}. The current screen, selected program, and settings cursor are stored as static state inside the processing function, so the display task owns the view being rendered.
+
+The controller sends view updates through the FreeRTOS \texttt{MenuQueue}. Each message is a 32-bit value: the upper eight bits identify the screen, and the remaining bits hold the selected item, setting, draft option, edit state, and machine settings group. \texttt{Menu\_Process()} waits for a message, unpacks those fields, and calls the draw function for the active screen. A separate redraw message keeps the current selection unchanged while asking the menu to refresh. The queue is created with 16 entries in \texttt{freertos.c}; normal view updates are sent without waiting if the queue is full.
+
+The program-selection screen displays the selected item together with its previous and next items. The item names and icons are held in arrays, with the index corresponding to the program ID. Settings screens read setting names and option labels from the shared program-settings interface. The machine uses a separate grouped settings renderer, while the other programs use a common list renderer. Program item screens are selected through a table of drawing functions. These draw routines obtain live status through the relevant program getters, then write text and graphics into the SSD1306 frame buffer.
+
+Once a frame is prepared, the menu updates the display using DMA. It waits for any previous transfer to finish before drawing a new frame, and the shared flush function reports a failed DMA update through the firmware error handler. While the machine item screen is active and the machine is running, \texttt{Menu\_Process()} also redraws it periodically after a queue timeout so that its status and animation remain current.
+
+\subsubsection{PLC I/O}
+The PLC I/O module is implemented in \texttt{plc\_io.c}, with its public interface in \texttt{plc\_io.h}. The FreeRTOS PLC I/O task calls \texttt{PlcIo\_Init()} once and then repeatedly calls \texttt{PlcIo\_Process()}. Initialization creates a mutex for shared I/O state, sets the output-enable pin high, and leaves both SPI chip-select pins high until a transfer is started.
+
+The module stores the eight output requests and the latest eight input states in separate byte registers. Other firmware modules use \texttt{PlcIo\_WriteOutput()} and \texttt{PlcIo\_ReadInput()} rather than accessing the SPI hardware directly. Channel numbers are one-based; values outside the range 1--8 are ignored for output writes and return inactive for input reads. For a valid output request, the function sets or clears the corresponding bit in the output register. Both the register accessors and the task's register reads and writes take the mutex, so they cannot modify or read a partially updated byte.
+
+Each processing cycle first reads the input device. The task asserts CS1, performs a one-byte blocking SPI transmit/receive, and, if the transfer succeeds, copies the received byte into the shared input register. It then deasserts CS1. If this transfer fails, the previous input register value is retained. The task next takes a protected copy of the output register, asserts CS2, and builds the output device's two-byte SPI packet. The first byte contains the eight requested output states; the second contains parity bits calculated from those states. The packet is sent with another blocking transmit/receive, after which CS2 is deasserted. An output-transfer error is printed to the console. Finally, the task delays for 20\,ms before starting its next processing cycle.
+
+This module therefore keeps the simulation programs independent of the PLC shield's SPI protocol: program code requests channel changes or reads the latest sampled input state, while the PLC I/O task handles the cyclic transfers and translates between the shared channel registers and the device packet format.
+
+
+
+\subsection{Software Simulation Programs}
+
+Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialization function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behavior.
+
+\subsubsection{Program Settings}
+Program settings are defined alongside each program as arrays of \texttt{ProgramSettingDescriptor\_t} values. A descriptor contains the setting name, its available options, and the default option. Each option has a display label and an integer value, allowing the menu to show a readable choice while the program uses its numeric value. The shared implementation in \texttt{program\_settings.c} keeps a selected option index for each setting and provides functions to read names, labels, option counts, and values.
+
+When the controller task initializes, \texttt{ProgramSettings\_Init()} checks each descriptor and sets the selected options to their defaults. While the user edits a setting, the controller cycles through the available options as a draft. The selected value is applied only when the user confirms the edit with the controller button. Program logic then reads the configured value through \texttt{ProgramSettings\_GetValue()}. These selections are held in memory and are reset to their defaults when the firmware starts; they are not stored in non-volatile memory.
+
+\subsubsection{Test I/O}
+The Test I/O program is implemented in \texttt{test\_io.c}. It provides eight independent output settings, each with the choices OFF and ON, and its item screen displays the state of all eight PLC inputs and outputs. During \texttt{TestIo\_Init()}, the program takes an initial snapshot of the inputs, reads each output's configured value, and applies that value through \texttt{PlcIo\_WriteOutput()}.
+
+On each call to \texttt{TestIo\_Process()}, the program checks all eight inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied; if the setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
+
+\subsubsection{Gripper}
+The Gripper program is implemented in \texttt{gripper.c}. It uses PLC Inputs 1 and 2 as activate and deactivate requests. The program detects rising edges on these inputs and converts them into close or open commands, respectively. Its three used outputs indicate open, closed with a part, and closed without a part; outputs 4--8 are explicitly held off.
+
+The Gripper settings configure its starting position, whether a part is present, and the time required to open and close. When initialized, the program records the current request inputs, clears its movement state, turns unused outputs off, and sets the outputs for the configured starting position. A movement command first clears the position outputs and starts a non-blocking timer. When the configured movement duration expires, the program returns to the idle state and sets the appropriate position output. The menu status is updated when movement begins or ends, and reports whether the gripper is idle, opening, or closing.
+
+\subsubsection{Machine}
+The Machine program is implemented in \texttt{machine.c} and uses all eight PLC inputs and outputs. Inputs 1--4 request door and workholding movement, inputs 5--6 select a program code, input 7 resets an alarm, and input 8 can provide the program-start signal. Outputs 1--4 report door and workholding position, outputs 5--6 report processing state, output 7 reports cycle completion, and output 8 indicates an alarm.
+
+The machine settings are arranged into a main page and optional groups. The main page configures whether the machine has a door, workholding, and an emergency stop; enabling the door or workholding reveals that component's group. Those groups configure control style, position feedback, travel time, and initial position. The Programs group configures the start trigger, finish wait, processing-state outputs, start delay, cycle time, whether cycle times are selected by program, end-signal behavior, and optional per-program cycle times. The Signals group configures input and output polarity. The controller and menu obtain the group contents and row-to-setting mapping through helper functions in \texttt{machine.c}.
+
+When initialized, the machine program resets its state and error, reads the configured initial positions, clears the machine outputs, and requests a screen refresh. During processing, it updates door and workholding movement from the robot's requests using non-blocking timers. The machine state progresses through idle, start delay, running, and complete. It checks start conditions and interlocks before and during processing; an emergency-stop condition or unsafe equipment state enters a latched error state, sets the alarm output, and clears the other outputs. The error can be reset using the configured alarm-reset input after the physical emergency button has been released. The menu displays the current machine phase, door and workholding states, and selected program code.
+
+
+\subsection{Interface Integration and Wiring}
+% Explain how the physical 24V digital IO interfaces, level shifters, 
+% and protection mechanisms were integrated and connected with the robot controller.
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+%--------------------------------------------------------------------------------------------------
+
+\section{Test and Verification}
+
+\subsection{Hardware and Component Testing. Module tests(oled,plc shield osv}
+% Verify galvanic isolation, protection mechanisms (short circuit, overvoltage, reverse polarity), 
+% and signal integrity on the 24V digital IO lines.
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+\subsection{Performance and Determinism Evaluation (unittest of software)}
+% Measure and document the timing behavior and determinism of the programs, 
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+\subsection{Functional Emulation Testing}
+% Test the machine and gripper emulation programs, verifying realistic handshaking, 
+% state feedback, and correct execution against expected operational scenarios.
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+%--------------------------------------------------------------------------------------------------
+
+\section{Conclusion}
+ Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+ 
+  
+  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+
+\section{Example}
+
+\subsection{How to add Citations and a References Lis}
+
+You can simply upload a \verb|.bib| file containing your BibTeX entries, created with a tool such as JabRef. You can then cite entries from it, like this: \cite{greenwade93}. It will only show up in the entries if it is cited during the document.
+
+
+\bibliographystyle{alpha}
+\bibliography{sample}
+
+\end{document}
