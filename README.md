@@ -22,10 +22,11 @@ program that runs while its item screen is active.
 | --- | --- | --- |
 | Joystick X | PC0 / ADC1 channel 10 | Read by ADC1 with circular DMA. |
 | Joystick Y | PA3 / ADC1 channel 3 | Read by ADC1 with circular DMA. |
-| Controller button | PC3 / EXTI line 3 | Pull-up, both-edge interrupt; `controller_button_pressed` tracks its state and LD1 lights while held. |
-| Emergency button | PC5 / EXTI line 5 | Pull-up, both-edge interrupt; `emergency_button_pressed` tracks its state and LD2 lights while held. |
-| User buttons 1–4 | PF11, PF12, PF15, PG14 / EXTI lines 11, 12, 15, 14 | Pull-up, both-edge interrupts; LD3 (red) lights while any of the four buttons is held. |
-| Onboard LEDs | LD1 (green), LD2 (blue), LD3 (red) | Held-button indicators; LD1/LD2 show the controller/emergency buttons and LD3 shows user buttons 1–4. |
+| Controller button | PC3 / EXTI line 3 | Pull-up, falling-edge interrupt with debounce; each press toggles LD3. |
+| Emergency button | PC5 / EXTI line 5 | Pull-up, both-edge interrupt; each debounced press toggles the emergency stop. Active state pauses the current program and forces PLC outputs off; reset resumes the saved program state. |
+| Emergency LED | PF6 / TIM10 channel 1 | PWM output is off at startup and while emergency stop is inactive. During an emergency stop, brightness ramps from 0% to 100% in 1 second and back down in 1 second. |
+| User buttons 1–4 | PF11, PF12, PF15, PG14 / EXTI lines 11, 12, 15, 14 | Pull-up, falling-edge interrupts with debounce; each press toggles LD1. |
+| Onboard LEDs | LD1 (green), LD2 (blue), LD3 (red) | LD1 toggles from user buttons 1–4; LD3 toggles from the controller button. |
 | SSD1306 OLED | I2C2: PF0 SDA, PF1 SCL | Configured for a 128x64 display at address `0x3C` (shifted for STM32 HAL). |
 | PLC I/O SPI bus | SPI1: PA5 SCK, PA6 MISO, PA7 MOSI | Shared serial bus for the PLC I/O devices. |
 | PLC input chip select | PD15 / `SPI_CS1` | Used by the PLC input read. |
@@ -130,10 +131,15 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
 
 ## Runtime overview
 
-- `ControllerTask` reads joystick values from ADC1 DMA and changes the selected
-  menu item, navigates the selected program's settings, and enters/leaves its
-  item screen. In settings, the controller button starts and commits edits;
-  left/right select values while editing.
+- `ControllerTask` reads joystick values from ADC1 DMA and processes debounced
+  button presses. The controller button selects and commits settings in the
+  menu. In Machine, buttons 1/2 open/close the door and buttons 3/4
+  open/close the workholding; in Gripper, buttons 1 and 2 open and close the
+  gripper. The
+  buttons have no program action in menus, settings, or Test IO. The emergency
+  button pauses the active program, forces PLC outputs off, and displays the
+  emergency status on Machine and Gripper screens. Pressing it again resumes
+  the saved program state.
 - Each program declares its own setting descriptors in its source file
   (`Gripper_Settings` in `App/Src/programs/gripper.c`; the Door and Camera
   examples are `DoorTemplate_Settings` and `CameraTemplate_Settings`). The
@@ -168,9 +174,10 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
   The optional Part sensor setting is omitted because the specified mapping
   assigns all eight PLC inputs to other signals. Its item screen shows the
   machine phase, door/workholding movement state, and selected program code.
-  The physical emergency button triggers the alarm; the configured PLC alarm
-  reset input clears it after the emergency button is released. Fault-injection
-  controls are not currently exposed.
+  The emergency-stop switch pauses the Machine program, de-energizes its PLC
+  outputs, and shows an emergency-stop status. Pressing the switch again
+  resumes the saved program state. Fault-injection controls are not currently
+  exposed.
 - Machine settings start with the equipment-presence options. Enabled Door and
   Workholding components expose their own setting groups; Programs and Signals
   have separate groups. Use up/down to select, `B` to open a group or edit a

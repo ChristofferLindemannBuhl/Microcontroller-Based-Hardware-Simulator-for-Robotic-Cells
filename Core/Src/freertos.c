@@ -26,6 +26,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "controller.h"
+#include "button.h"
+#include "led.h"
 #include "menu.h"
 #include "plc_io.h"
 #include "program_run.h"
@@ -52,6 +54,7 @@
 /* USER CODE BEGIN Variables */
 static volatile ProgramId_t program_selected = PROGRAM_MACHINE;
 static volatile uint8_t program_needs_init = 1;
+static uint8_t program_emergency_paused;
 
 /* USER CODE END Variables */
 /* Definitions for ControllerTask */
@@ -172,12 +175,17 @@ void MX_FREERTOS_Init(void) {
 void StartControllerTask(void *argument)
 {
   /* USER CODE BEGIN StartControllerTask */
-  /* Initialize DMA and controller state before the loop starts */
+  (void)argument;
+
+  Led_Init();
+  Button_Init();
   Controller_Init();
 
   /* Infinite loop */
   for(;;)
   {
+    Button_Process();
+    Led_Process();
     Controller_Process();
   }
   /* USER CODE END StartControllerTask */
@@ -240,6 +248,29 @@ void StartProgramRunTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
+    if (Button_IsEmergencyActive()) {
+      (void)Button_TakeProgramEvents();
+      if (program_needs_init == 0U && program_emergency_paused == 0U) {
+        switch (program_selected) {
+          case PROGRAM_GRIPPER:
+            Gripper_Pause();
+            break;
+          case PROGRAM_MACHINE:
+            Machine_Pause();
+            break;
+          case PROGRAM_TEST_IO:
+            TestIo_Pause();
+            break;
+          default:
+            Error_Handler();
+            break;
+        }
+        program_emergency_paused = 1U;
+      }
+      osDelay(10);
+      continue;
+    }
+
     if (program_needs_init) {
       switch (program_selected) {
         case PROGRAM_GRIPPER:
@@ -256,17 +287,37 @@ void StartProgramRunTask(void *argument)
           break;
       }
       program_needs_init = 0;
+      (void)Button_TakeProgramEvents();
+    }
+
+    if (program_emergency_paused != 0U) {
+      switch (program_selected) {
+        case PROGRAM_GRIPPER:
+          Gripper_Resume();
+          break;
+        case PROGRAM_MACHINE:
+          Machine_Resume();
+          break;
+        case PROGRAM_TEST_IO:
+          TestIo_Resume();
+          break;
+        default:
+          Error_Handler();
+          break;
+      }
+      program_emergency_paused = 0U;
     }
 
     switch (program_selected) {
       case PROGRAM_GRIPPER:
-        Gripper_Process();
+        Gripper_Process(Button_TakeProgramEvents());
         break;
       case PROGRAM_TEST_IO:
+        (void)Button_TakeProgramEvents();
         TestIo_Process();
         break;
       case PROGRAM_MACHINE:
-        Machine_Process();
+        Machine_Process(Button_TakeProgramEvents());
         break;
       default:
         Error_Handler();
@@ -291,6 +342,7 @@ void ProgramRun_Start(ProgramId_t program)
 
   program_selected = program;
   program_needs_init = 1;
+  (void)Button_TakeProgramEvents();
 
   if (osThreadResume(ProgramRunTaskHandle) != osOK) {
     Error_Handler();
@@ -299,6 +351,8 @@ void ProgramRun_Start(ProgramId_t program)
 
 void ProgramRun_Stop(void)
 {
+  (void)Button_TakeProgramEvents();
+
   if (ProgramRunTaskHandle == NULL ||
       osThreadSuspend(ProgramRunTaskHandle) != osOK) {
     Error_Handler();
@@ -306,4 +360,3 @@ void ProgramRun_Stop(void)
 }
 
 /* USER CODE END Application */
-

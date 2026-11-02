@@ -11,6 +11,7 @@ void ProgramTimer_Start(ProgramTimer_t *timer)
     }
 
     timer->started_at = osKernelGetTickCount();
+    timer->paused = 0U;
 }
 
 uint8_t ProgramTimer_Expired(const ProgramTimer_t *timer, uint32_t duration_ms)
@@ -30,6 +31,37 @@ uint8_t ProgramTimer_Expired(const ProgramTimer_t *timer, uint32_t duration_ms)
         return 0U;
     }
 
-    return (uint32_t)(osKernelGetTickCount() - timer->started_at) >=
+    const uint32_t now = timer->paused
+        ? timer->paused_at
+        : osKernelGetTickCount();
+
+    return (uint32_t)(now - timer->started_at) >=
            (uint32_t)duration_ticks;
+}
+
+void ProgramTimer_Pause(ProgramTimer_t *timer)
+{
+    if (timer == NULL) {
+        Error_Handler();
+        return;
+    }
+
+    if (timer->paused == 0U) {
+        timer->paused_at = osKernelGetTickCount();
+        timer->paused = 1U;
+    }
+}
+
+void ProgramTimer_Resume(ProgramTimer_t *timer)
+{
+    if (timer == NULL) {
+        Error_Handler();
+        return;
+    }
+
+    if (timer->paused != 0U) {
+        timer->started_at +=
+            (uint32_t)(osKernelGetTickCount() - timer->paused_at);
+        timer->paused = 0U;
+    }
 }

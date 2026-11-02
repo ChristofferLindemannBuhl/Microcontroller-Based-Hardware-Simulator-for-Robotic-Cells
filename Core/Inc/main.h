@@ -60,12 +60,15 @@ void Error_Handler(void);
 #define USER_Btn_Pin GPIO_PIN_13
 #define USER_Btn_GPIO_Port GPIOC
 #define USER_Btn_EXTI_IRQn EXTI15_10_IRQn
+#define emergency_led_Pin GPIO_PIN_6
+#define emergency_led_GPIO_Port GPIOF
 #define MCO_Pin GPIO_PIN_0
 #define MCO_GPIO_Port GPIOH
 #define controller_x_Pin GPIO_PIN_0
 #define controller_x_GPIO_Port GPIOC
 #define controller_b_Pin GPIO_PIN_3
 #define controller_b_GPIO_Port GPIOC
+#define controller_b_EXTI_IRQn EXTI3_IRQn
 #define controller_y_Pin GPIO_PIN_3
 #define controller_y_GPIO_Port GPIOA
 #define emergency_btn_Pin GPIO_PIN_5

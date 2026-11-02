@@ -1,4 +1,5 @@
 #include "programs.h"
+#include "button.h"
 #include "menu.h"
 #include "plc_io.h"
 #include "program_settings.h"
@@ -35,6 +36,10 @@ void TestIo_Init(void)
 
 void TestIo_Process(void)
 {
+    if (Button_IsEmergencyActive()) {
+        return;
+    }
+
     uint8_t input_changed = 0;
     uint8_t output_changed = 0;
 
@@ -65,6 +70,22 @@ void TestIo_Process(void)
     if (input_changed || output_changed) {
         Menu_RequestRedraw();
     }
+}
+
+void TestIo_Pause(void)
+{
+    for (uint8_t output = 0; output < 8; output++) {
+        PlcIo_WriteOutput(output + 1U, 0U);
+    }
+    Menu_RequestRedraw();
+}
+
+void TestIo_Resume(void)
+{
+    for (uint8_t output = 0; output < 8; output++) {
+        PlcIo_WriteOutput(output + 1U, output_states[output]);
+    }
+    Menu_RequestRedraw();
 }
 
 uint8_t TestIo_GetOutput(uint8_t output_num)

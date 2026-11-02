@@ -1,4 +1,5 @@
 #include "programs.h"
+#include "button.h"
 #include "menu.h"
 #include "main.h"
 #include "plc_io.h"
@@ -103,8 +104,12 @@ void Gripper_Init(void)
     Menu_RequestRedraw();
 }
 
-void Gripper_Process(void)
+void Gripper_Process(uint8_t button_events)
 {
+    if (Button_IsEmergencyActive()) {
+        return;
+    }
+
     const uint8_t activate_input =
         PlcIo_ReadInput(GRIPPER_INPUT_ACTIVATE);
     const uint8_t deactivate_input =
@@ -121,6 +126,11 @@ void Gripper_Process(void)
         pending_command = activate_edge
             ? GRIPPER_COMMAND_CLOSE
             : GRIPPER_COMMAND_OPEN;
+    }
+    if ((button_events & BUTTON_PROGRAM_USER_1) != 0U) {
+        pending_command = GRIPPER_COMMAND_OPEN;
+    } else if ((button_events & BUTTON_PROGRAM_USER_2) != 0U) {
+        pending_command = GRIPPER_COMMAND_CLOSE;
     }
 
     Gripper_ForceUnusedOutputsOff();
@@ -160,6 +170,27 @@ void Gripper_Process(void)
     Menu_RequestRedraw();
 }
 
+void Gripper_Pause(void)
+{
+    ProgramTimer_Pause(&movement_timer);
+    for (uint8_t output = GRIPPER_OUTPUT_OPEN;
+         output <= GRIPPER_OUTPUT_CLOSED_WITHOUT_PART;
+         output++) {
+        PlcIo_WriteOutput(output, 0U);
+    }
+    Menu_RequestRedraw();
+}
+
+void Gripper_Resume(void)
+{
+    ProgramTimer_Resume(&movement_timer);
+
+    if (gripper_state == GRIPPER_IDLE) {
+        Gripper_SetPositionOutput(output_states[GRIPPER_OUTPUT_OPEN - 1]);
+    }
+    Menu_RequestRedraw();
+}
+
 uint8_t Gripper_GetOutput(uint8_t output_num)
 {
     if (output_num < GRIPPER_OUTPUT_OPEN ||
@@ -172,6 +203,10 @@ uint8_t Gripper_GetOutput(uint8_t output_num)
 
 const char *Gripper_GetStatus(void)
 {
+    if (Button_IsEmergencyActive()) {
+        return "EMERGENCY STOP";
+    }
+
     switch (gripper_state) {
         case GRIPPER_IDLE:
             return output_states[GRIPPER_OUTPUT_OPEN - 1]

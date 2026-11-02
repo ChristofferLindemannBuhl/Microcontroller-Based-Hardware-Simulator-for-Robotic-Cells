@@ -51,6 +51,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     App/Src/programs/gripper.c
     App/Src/programs/machine.c
     App/Src/program_timer.c
+    App/Src/button.c
+    App/Src/led.c
+    App/Inc/led.h
 
 )
 

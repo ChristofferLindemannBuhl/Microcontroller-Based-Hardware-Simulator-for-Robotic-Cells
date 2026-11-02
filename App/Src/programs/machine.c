@@ -1,5 +1,5 @@
 #include "programs.h"
-#include "controller.h"
+#include "button.h"
 #include "main.h"
 #include "menu.h"
 #include "plc_io.h"
@@ -41,7 +41,6 @@ typedef enum {
 
 typedef enum {
     MACHINE_ERROR_NONE,
-    MACHINE_ERROR_ESTOP_PRESSED,
     MACHINE_ERROR_DOOR_NOT_CLOSED,
     MACHINE_ERROR_WORKHOLD_NOT_CLOSED,
     MACHINE_ERROR_DOOR_OPEN_DURING_RUN,
@@ -450,13 +449,25 @@ static void Machine_UpdateDevice(uint8_t enabled, uint8_t *position_open,
 }
 
 /* Reads equipment requests and updates the configured door and workholding. */
-static void Machine_UpdateEquipment(void)
+static void Machine_UpdateEquipment(uint8_t button_events)
 {
     const uint8_t process_running = machine_state == MACHINE_RUNNING;
-    const uint8_t door_open_request = Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST);
-    const uint8_t door_close_request = Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST);
-    const uint8_t workhold_open_request = Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST);
-    const uint8_t workhold_close_request = Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST);
+    const uint8_t door_open_request =
+        Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST) ||
+        (!process_running &&
+         (button_events & BUTTON_PROGRAM_USER_1) != 0U);
+    const uint8_t door_close_request =
+        Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST) ||
+        (!process_running &&
+         (button_events & BUTTON_PROGRAM_USER_2) != 0U);
+    const uint8_t workhold_open_request =
+        Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST) ||
+        (!process_running &&
+         (button_events & BUTTON_PROGRAM_USER_3) != 0U);
+    const uint8_t workhold_close_request =
+        Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST) ||
+        (!process_running &&
+         (button_events & BUTTON_PROGRAM_USER_4) != 0U);
 
     Machine_UpdateDevice(
         (uint8_t)Machine_GetSetting(MACHINE_SETTING_HAS_DOOR),
@@ -557,14 +568,11 @@ void Machine_Init(void)
     Menu_RequestRedraw();
 }
 
-/* Advances E-stop, equipment, start-delay, processing, and completion logic. */
-void Machine_Process(void)
+/* Advances equipment, start-delay, processing, and completion logic. */
+void Machine_Process(uint8_t button_events)
 {
-    const uint8_t has_estop = (uint8_t)Machine_GetSetting(MACHINE_SETTING_HAS_ESTOP);
-
-    if (has_estop && emergency_button_pressed) {
-        Machine_SetError(MACHINE_ERROR_ESTOP_PRESSED);
-        end_pulse_active = 0;
+    if (Button_IsEmergencyActive()) {
+        return;
     }
 
     const uint8_t program_code = Machine_GetProgramCode();
@@ -572,7 +580,7 @@ void Machine_Process(void)
 
     if (machine_state != MACHINE_ERROR) {
         Machine_WriteAlarmOutput(0);
-        Machine_UpdateEquipment();
+        Machine_UpdateEquipment(button_events);
 
         if (program_code != previous_display_program_code) {
             previous_display_program_code = program_code;
@@ -584,7 +592,7 @@ void Machine_Process(void)
     switch (machine_state) {
         case MACHINE_ERROR: {
             const uint8_t reset_input = Machine_ReadInput(MACHINE_INPUT_ALARM_RESET);
-            if (reset_input && !emergency_button_pressed) {
+            if (reset_input) {
                 start_armed = 0;
                 door_moving = 0;
                 workhold_moving = 0;
@@ -698,6 +706,34 @@ void Machine_Process(void)
 
 }
 
+void Machine_Pause(void)
+{
+    ProgramTimer_Pause(&machine_timer);
+    ProgramTimer_Pause(&door_travel_timer);
+    ProgramTimer_Pause(&door_state_pulse_timer);
+    ProgramTimer_Pause(&workhold_travel_timer);
+    ProgramTimer_Pause(&workhold_state_pulse_timer);
+    ProgramTimer_Pause(&end_pulse_timer);
+
+    for (uint8_t output = MACHINE_OUTPUT_DOOR_OPEN;
+         output <= MACHINE_OUTPUT_ALARM;
+         output++) {
+        PlcIo_WriteOutput(output, 0U);
+    }
+    Menu_RequestRedraw();
+}
+
+void Machine_Resume(void)
+{
+    ProgramTimer_Resume(&machine_timer);
+    ProgramTimer_Resume(&door_travel_timer);
+    ProgramTimer_Resume(&door_state_pulse_timer);
+    ProgramTimer_Resume(&workhold_travel_timer);
+    ProgramTimer_Resume(&workhold_state_pulse_timer);
+    ProgramTimer_Resume(&end_pulse_timer);
+    Menu_RequestRedraw();
+}
+
 /* Stops machine outputs and motion unless an E-stop alarm is latched. */
 void Machine_Stop(void)
 {
@@ -715,12 +751,17 @@ void Machine_Stop(void)
 
 uint8_t Machine_IsRunning(void)
 {
-    return machine_state == MACHINE_RUNNING;
+    return machine_state == MACHINE_RUNNING &&
+           !Button_IsEmergencyActive();
 }
 
 /* Returns a short text description of the current Machine state. */
 const char *Machine_GetStatus(void)
 {
+    if (Button_IsEmergencyActive()) {
+        return "EMERGENCY STOP";
+    }
+
     switch (machine_state) {
         case MACHINE_IDLE:
             return "Idle";
@@ -732,8 +773,6 @@ const char *Machine_GetStatus(void)
             return "Finished";
         case MACHINE_ERROR:
             switch (machine_error) {
-                case MACHINE_ERROR_ESTOP_PRESSED:
-                    return "E: E-btn pressed";
                 case MACHINE_ERROR_DOOR_NOT_CLOSED:
                     return "E: Door not closed";
                 case MACHINE_ERROR_WORKHOLD_NOT_CLOSED:

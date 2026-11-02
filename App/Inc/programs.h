@@ -24,18 +24,24 @@ extern const ProgramSettingDescriptor_t TestIo_Settings[IO_TEST_SETTING_COUNT];
 // Test program
 void TestIo_Init(void);
 void TestIo_Process(void);
+void TestIo_Pause(void);
+void TestIo_Resume(void);
 uint8_t TestIo_GetOutput(uint8_t output_num);
 uint8_t TestIo_GetInput(uint8_t input_num);
 
 //Gripper
 void Gripper_Init(void);
-void Gripper_Process(void);
+void Gripper_Process(uint8_t button_events);
+void Gripper_Pause(void);
+void Gripper_Resume(void);
 uint8_t Gripper_GetOutput(uint8_t output_num);
 const char *Gripper_GetStatus(void);
 
 // Machine
 void Machine_Init(void);
-void Machine_Process(void);
+void Machine_Process(uint8_t button_events);
+void Machine_Pause(void);
+void Machine_Resume(void);
 void Machine_Stop(void);
 uint8_t Machine_IsRunning(void);
 const char *Machine_GetStatus(void);
