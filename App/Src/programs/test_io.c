@@ -76,6 +76,15 @@ void TestIo_Process(void)
     }
 }
 
+/** Turn off every test output when leaving the program. */
+void TestIo_Stop(void)
+{
+    for (uint8_t output = 0; output < 8; output++) {
+        output_states[output] = 0U;
+        PlcIo_WriteOutput(output + 1U, 0U);
+    }
+}
+
 /** Turn all test outputs off while preserving their configured states. */
 void TestIo_Pause(void)
 {

@@ -6,7 +6,7 @@
 
 #define GRIPPER_SETTING_COUNT 4
 #define IO_TEST_SETTING_COUNT 8
-#define MACHINE_SETTING_COUNT 23
+#define MACHINE_SETTING_COUNT 22
 
 typedef enum {
     MACHINE_SETTINGS_GROUP_MAIN,
@@ -24,6 +24,7 @@ extern const ProgramSettingDescriptor_t TestIo_Settings[IO_TEST_SETTING_COUNT];
 // Test program
 void TestIo_Init(void);
 void TestIo_Process(void);
+void TestIo_Stop(void);
 void TestIo_Pause(void);
 void TestIo_Resume(void);
 uint8_t TestIo_GetOutput(uint8_t output_num);
@@ -32,6 +33,7 @@ uint8_t TestIo_GetInput(uint8_t input_num);
 //Gripper
 void Gripper_Init(void);
 void Gripper_Process(uint8_t button_events);
+void Gripper_Stop(void);
 void Gripper_Pause(void);
 void Gripper_Resume(void);
 uint8_t Gripper_GetOutput(uint8_t output_num);

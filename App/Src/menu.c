@@ -341,7 +341,7 @@ static void Menu_DrawMachineSettingsScreen(uint8_t selected_row, uint8_t editing
             break;
         }
 
-        if (main_page && row >= 3) {
+        if (main_page && row >= 2) {
             // Main-page rows after the direct settings entries open subgroups.
             const uint8_t child_group = MachineSettings_GetMainGroupAtRow(row);
             label = MachineSettings_GetGroupName((MachineSettingsGroup_t)child_group);
