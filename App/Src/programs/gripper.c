@@ -61,6 +61,7 @@ static uint8_t previous_deactivate_input;
 static ProgramTimer_t movement_timer;
 static uint32_t movement_duration_ms;
 
+/** Update the gripper's logical output state and write it to the PLC. */
 static void Gripper_SetOutputs(uint8_t output1, uint8_t output2,
                                uint8_t output3)
 {
@@ -72,18 +73,21 @@ static void Gripper_SetOutputs(uint8_t output1, uint8_t output2,
     PlcIo_WriteOutput(GRIPPER_OUTPUT_CLOSED_WITHOUT_PART, output3);
 }
 
+/** Set the output that represents the requested open or closed position. */
 static void Gripper_SetPositionOutput(uint8_t is_open)
 {
     if (is_open) {
         Gripper_SetOutputs(1, 0, 0);
-    } else if (ProgramSettings_GetValue(
-                   PROGRAM_GRIPPER, GRIPPER_SETTING_PART)) {
+    } else if (ProgramSettings_GetValue(PROGRAM_GRIPPER, GRIPPER_SETTING_PART)) {
+        // Select the closed-with-part output when the part setting is enabled.
         Gripper_SetOutputs(0, 1, 0);
     } else {
+        // Otherwise select the closed-without-part output.
         Gripper_SetOutputs(0, 0, 1);
     }
 }
 
+/** Ensure PLC outputs not used by the gripper program are off. */
 static void Gripper_ForceUnusedOutputsOff(void)
 {
     for (uint8_t output = 4; output <= 8; output++) {
@@ -91,6 +95,7 @@ static void Gripper_ForceUnusedOutputsOff(void)
     }
 }
 
+/** Initialize the gripper state, inputs, and configured starting position. */
 void Gripper_Init(void)
 {
     gripper_state = GRIPPER_IDLE;
@@ -99,29 +104,28 @@ void Gripper_Init(void)
     previous_deactivate_input = PlcIo_ReadInput(GRIPPER_INPUT_DEACTIVATE);
 
     Gripper_ForceUnusedOutputsOff();
-    Gripper_SetPositionOutput((uint8_t)ProgramSettings_GetValue(
-        PROGRAM_GRIPPER, GRIPPER_SETTING_START_POSITION));
+    Gripper_SetPositionOutput((uint8_t)ProgramSettings_GetValue(PROGRAM_GRIPPER, GRIPPER_SETTING_START_POSITION));    // Apply the configured initial open or closed position.
     Menu_RequestRedraw();
 }
 
+/** Read commands and advance the gripper's timed opening or closing cycle. */
 void Gripper_Process(uint8_t button_events)
 {
+    // Do not process commands or change outputs while the emergency stop is active.
     if (Button_IsEmergencyActive()) {
         return;
     }
 
-    const uint8_t activate_input =
-        PlcIo_ReadInput(GRIPPER_INPUT_ACTIVATE);
-    const uint8_t deactivate_input =
-        PlcIo_ReadInput(GRIPPER_INPUT_DEACTIVATE);
-    const uint8_t activate_edge =
-        activate_input && !previous_activate_input;
-    const uint8_t deactivate_edge =
-        deactivate_input && !previous_deactivate_input;
+    // Read PLC inputs and detect rising edges, so a held input issues one command.
+    const uint8_t activate_input = PlcIo_ReadInput(GRIPPER_INPUT_ACTIVATE);
+    const uint8_t deactivate_input = PlcIo_ReadInput(GRIPPER_INPUT_DEACTIVATE);
+    const uint8_t activate_edge = activate_input && !previous_activate_input;
+    const uint8_t deactivate_edge = deactivate_input && !previous_deactivate_input;
 
     previous_activate_input = activate_input;
     previous_deactivate_input = deactivate_input;
 
+    // Opposing PLC edges cancel out. A panel button command takes priority.
     if (activate_edge != deactivate_edge) {
         pending_command = activate_edge
             ? GRIPPER_COMMAND_CLOSE
@@ -133,8 +137,10 @@ void Gripper_Process(uint8_t button_events)
         pending_command = GRIPPER_COMMAND_CLOSE;
     }
 
+    // Keep unrelated PLC outputs off on every processing cycle.
     Gripper_ForceUnusedOutputsOff();
 
+    // While moving, wait for the configured duration before setting the final position.
     if (gripper_state != GRIPPER_IDLE) {
         const uint8_t is_opening = gripper_state == GRIPPER_OPENING;
         if (ProgramTimer_Expired(&movement_timer, movement_duration_ms)) {
@@ -145,31 +151,33 @@ void Gripper_Process(uint8_t button_events)
         return;
     }
 
+    // Leave the current position unchanged when there is no command to handle.
     if (pending_command == GRIPPER_COMMAND_NONE) {
         return;
     }
 
+    // Consume the queued command so it cannot start the same movement again.
     const GripperCommand_t command = pending_command;
     pending_command = GRIPPER_COMMAND_NONE;
 
+    // Start only movements that change the current position, using that direction's setting.
     if (command == GRIPPER_COMMAND_OPEN && !output_states[GRIPPER_OUTPUT_OPEN - 1]) {
         gripper_state = GRIPPER_OPENING;
-        movement_duration_ms = (uint32_t)ProgramSettings_GetValue(
-            PROGRAM_GRIPPER, GRIPPER_SETTING_OPEN_TIME) * 1000U;
-    } else if (command == GRIPPER_COMMAND_CLOSE &&
-               output_states[GRIPPER_OUTPUT_OPEN - 1]) {
+        movement_duration_ms = (uint32_t)ProgramSettings_GetValue(PROGRAM_GRIPPER, GRIPPER_SETTING_OPEN_TIME) * 1000U;
+    } else if (command == GRIPPER_COMMAND_CLOSE && output_states[GRIPPER_OUTPUT_OPEN - 1]) {
         gripper_state = GRIPPER_CLOSING;
-        movement_duration_ms = (uint32_t)ProgramSettings_GetValue(
-            PROGRAM_GRIPPER, GRIPPER_SETTING_CLOSE_TIME) * 1000U;
+        movement_duration_ms = (uint32_t)ProgramSettings_GetValue(PROGRAM_GRIPPER, GRIPPER_SETTING_CLOSE_TIME) * 1000U;
     } else {
         return;
     }
 
+    // Clear position outputs during the movement; the destination is set when its timer expires.
     Gripper_SetOutputs(0, 0, 0);
     ProgramTimer_Start(&movement_timer);
     Menu_RequestRedraw();
 }
 
+/** Pause the movement timer and turn all gripper position outputs off. */
 void Gripper_Pause(void)
 {
     ProgramTimer_Pause(&movement_timer);
@@ -181,6 +189,7 @@ void Gripper_Pause(void)
     Menu_RequestRedraw();
 }
 
+/** Resume the movement timer and restore outputs if the gripper is idle. */
 void Gripper_Resume(void)
 {
     ProgramTimer_Resume(&movement_timer);
@@ -191,6 +200,7 @@ void Gripper_Resume(void)
     Menu_RequestRedraw();
 }
 
+/** Return the current logical state of a gripper output, or zero if invalid. */
 uint8_t Gripper_GetOutput(uint8_t output_num)
 {
     if (output_num < GRIPPER_OUTPUT_OPEN ||
@@ -201,6 +211,7 @@ uint8_t Gripper_GetOutput(uint8_t output_num)
     return output_states[output_num - 1];
 }
 
+/** Return the emergency, motion, or idle status text for the gripper. */
 const char *Gripper_GetStatus(void)
 {
     if (Button_IsEmergencyActive()) {

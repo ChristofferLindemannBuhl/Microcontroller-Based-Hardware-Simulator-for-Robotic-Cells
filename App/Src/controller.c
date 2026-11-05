@@ -239,9 +239,7 @@ static uint8_t Controller_HandleButtonClick(void)
                                        draft_option);
         setting_editing = 0;
     } else {
-        draft_option =
-            ProgramSettings_GetOptionIndex((ProgramId_t)item_selected,
-                                           Controller_GetSettingIndex());
+        draft_option = ProgramSettings_GetOptionIndex((ProgramId_t)item_selected, Controller_GetSettingIndex());
         setting_editing = 1;
     }
     return 1;
