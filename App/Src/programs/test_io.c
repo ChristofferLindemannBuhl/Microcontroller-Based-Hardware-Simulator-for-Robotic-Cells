@@ -22,9 +22,10 @@ const ProgramSettingDescriptor_t TestIo_Settings[IO_TEST_SETTING_COUNT] = {
 static volatile uint8_t output_states[8];
 static volatile uint8_t input_states[8];
 
+/** Read the current inputs and apply all configured output states. */
 void TestIo_Init(void)
 {
-    // Initialize inputs and apply the configured state to each output.
+    // The arrays are zero-based, while PLC channels are numbered from one.
     for (uint8_t i = 0; i < 8; i++) {
         input_states[i] = PlcIo_ReadInput(i + 1);
         output_states[i] =
@@ -34,8 +35,10 @@ void TestIo_Init(void)
     Menu_RequestRedraw();
 }
 
+/** Refresh input states and apply any output-setting changes. */
 void TestIo_Process(void)
 {
+    // Do not change test outputs while the emergency stop is active.
     if (Button_IsEmergencyActive()) {
         return;
     }
@@ -43,7 +46,7 @@ void TestIo_Process(void)
     uint8_t input_changed = 0;
     uint8_t output_changed = 0;
 
-    // Check all 8 inputs for state changes
+    // Sample all inputs and remember whether the displayed input state changed.
     for (uint8_t i = 0; i < 8; i++) {
         const uint8_t current_input_state = PlcIo_ReadInput(i + 1);
         if (current_input_state != input_states[i]) {
@@ -67,11 +70,13 @@ void TestIo_Process(void)
         }
     }
 
+    // Refresh the display when an input or output state changed.
     if (input_changed || output_changed) {
         Menu_RequestRedraw();
     }
 }
 
+/** Turn all test outputs off while preserving their configured states. */
 void TestIo_Pause(void)
 {
     for (uint8_t output = 0; output < 8; output++) {
@@ -80,6 +85,7 @@ void TestIo_Pause(void)
     Menu_RequestRedraw();
 }
 
+/** Restore each test output to its configured state after a pause. */
 void TestIo_Resume(void)
 {
     for (uint8_t output = 0; output < 8; output++) {
@@ -88,6 +94,7 @@ void TestIo_Resume(void)
     Menu_RequestRedraw();
 }
 
+/** Return a test output's logical state, or OFF for an invalid channel. */
 uint8_t TestIo_GetOutput(uint8_t output_num)
 {
     if (output_num < 1 || output_num > 8) {
@@ -97,6 +104,7 @@ uint8_t TestIo_GetOutput(uint8_t output_num)
     return output_states[output_num - 1];
 }
 
+/** Return the last sampled input state, or OFF for an invalid channel. */
 uint8_t TestIo_GetInput(uint8_t input_num)
 {
     if (input_num < 1 || input_num > 8) {

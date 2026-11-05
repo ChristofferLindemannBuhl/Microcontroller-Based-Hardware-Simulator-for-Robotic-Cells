@@ -11,6 +11,7 @@ static uint8_t emergency_active;
 static uint8_t emergency_last_duty;
 static uint32_t emergency_cycle_started_at;
 
+/** Set the emergency LED brightness using the timer's PWM compare value. */
 void Led_SetEmergencyDuty(uint8_t duty_percent)
 {
     uint32_t period;
@@ -22,14 +23,17 @@ void Led_SetEmergencyDuty(uint8_t duty_percent)
     }
 
     period = __HAL_TIM_GET_AUTORELOAD(&htim10);
+    // Convert the requested percentage to a timer pulse width.
     pulse = ((period + 1U) * duty_percent) / 100U;
     if (pulse > period) {
         pulse = period;
     }
 
+    // Apply the pulse width to PWM channel 1 to set the LED brightness.
     __HAL_TIM_SET_COMPARE(&htim10, TIM_CHANNEL_1, pulse);
 }
 
+/** Initialize emergency LED state and start its PWM timer channel. */
 void Led_Init(void)
 {
     emergency_active = 0U;
@@ -42,6 +46,7 @@ void Led_Init(void)
     }
 }
 
+/** Enable the emergency LED cycle or turn the LED off and reset its state. */
 void Led_SetEmergencyActive(uint8_t active)
 {
     if (active == 0U) {
@@ -58,6 +63,7 @@ void Led_SetEmergencyActive(uint8_t active)
     emergency_active = 1U;
 }
 
+/** Update the emergency LED brightness according to its repeating light cycle. */
 void Led_Process(void)
 {
     uint32_t elapsed;
@@ -67,26 +73,26 @@ void Led_Process(void)
         return;
     }
 
-    elapsed = (HAL_GetTick() - emergency_cycle_started_at) %
-              EMERGENCY_LED_CYCLE_DURATION_MS;
+    elapsed = (HAL_GetTick() - emergency_cycle_started_at) % EMERGENCY_LED_CYCLE_DURATION_MS;
     if (elapsed < PHASE_1_DURATION_MS) {
-        // Phase 1: Constant 100% for 1 second
+        // Hold full brightness during the first phase.
         duty_percent = 100U;
     } else {
-        // Phase 2: Linear ramp down from 100% to 0% and back to 100%
+        // Use the second phase to ramp down and then back up.
         uint32_t ramp_elapsed = elapsed - PHASE_1_DURATION_MS;
         uint32_t half_phase = PHASE_2_DURATION_MS / 2U;
         
         if (ramp_elapsed < half_phase) {
-            // First half: ramp down from 100% to 0%
+            // First half of the phase ramps brightness down.
             duty_percent = (uint8_t)(100U - ((ramp_elapsed * 100U) / half_phase));
         } else {
-            // Second half: ramp up from 0% to 100%
+            // Second half of the phase ramps brightness back up.
             uint32_t up_elapsed = ramp_elapsed - half_phase;
             duty_percent = (uint8_t)((up_elapsed * 100U) / half_phase);
         }
     }
     
+    // Only update the PWM hardware when the calculated brightness changes.
     if (duty_percent != emergency_last_duty) {
         Led_SetEmergencyDuty(duty_percent);
         emergency_last_duty = duty_percent;

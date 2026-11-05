@@ -313,6 +313,7 @@ void StartProgramRunTask(void *argument)
         Gripper_Process(Button_TakeProgramEvents());
         break;
       case PROGRAM_TEST_IO:
+        // Clear events so button presses during the IO test are not handled later.
         (void)Button_TakeProgramEvents();
         TestIo_Process();
         break;
