@@ -4,6 +4,10 @@ Firmware for an STM32-based controller with an OLED menu, joystick navigation,
 and PLC-style digital input/output. Each menu item is a separate simulation
 program that runs while its item screen is active.
 
+For operating instructions, controls, program settings, and troubleshooting,
+see the [User Manual](./USER_MANUAL.md). This README focuses on developing,
+building, flashing, and extending the firmware.
+
 ## Hardware
 
 ### MCU and connected hardware
@@ -126,96 +130,6 @@ The firmware is programmed from VS Code using the **STM32 extension** and an
 The exact menu labels can differ between STM32 extension versions. Ensure it
 uses the ST-LINK connected to this MCU and the just-built ELF.
 
-## Runtime overview
-
-- `ControllerTask` reads joystick values from ADC1 DMA and processes debounced
-  button presses. The controller button selects and commits settings in the
-  menu. The four program buttons follow their physical 2x2 positions (not
-  numerical button order):
-
-  Machine button commands are disabled during processing and while the machine
-  is in an error state.
-
-  **Machine**
-
-  ```
-  +-----------------+---------------------+
-  | Open door       | Open workholding    |
-  +-----------------+---------------------+
-  | Close door      | Close workholding   |
-  +-----------------+---------------------+
-  ```
-
-  **Gripper**
-
-  ```
-  +------+----------------+
-  | Idle | Open gripper   |
-  +------+----------------+
-  | Idle | Close gripper  |
-  +------+----------------+
-  ```
-
-  These buttons have no program action in menus, settings, or Test IO. The
-  emergency button pauses the active program, forces PLC outputs off, and
-  displays the emergency status on Machine and Gripper screens. Pressing it
-  again resumes the saved program state.
-- Each program declares its setting descriptors in its source file:
-  `Machine_Settings`, `Gripper_Settings`, and `TestIo_Settings`. Each descriptor
-  provides a display name, labeled options with integer values, and a default
-  option index. Test IO defines one ON/OFF setting for each of its eight
-  outputs; Gripper defines its start position, part selection, and movement
-  times; Machine defines its equipment, cycle, and signal settings. A program
-  can read its selected value with
-  `ProgramSettings_GetValue(program_id, setting_index)`. Setting indexes are
-  zero-based, and the getter returns the integer value for the selected option.
-  `ProgramSettings_Init()` applies descriptor defaults at startup. Settings are
-  held in RAM and reset to those defaults after a restart.
-- To change a program's settings, edit its `*_Settings` array and matching
-  `*_SETTING_COUNT` in `App/Inc/programs.h`. Each option's label is shown in
-  the UI and its integer value is returned to program logic; `default_option`
-  selects an option by zero-based index. When adding another program, declare
-  its descriptor array, add it to the registry in
-  `App/Src/program_settings.c`, and add a settings renderer to the dispatcher
-  in `App/Src/menu.c`.
-- Settings lists show up to four rows at a time with a scrollbar. Gripper and
-  Test IO show `<:Back B:Edit ->:Start`; Machine shows context-specific hints
-  for its main settings page and subgroups.
-- `MenuTask` owns OLED rendering. The controller and active simulation program
-  request display updates through `MenuQueue`; programs do not draw directly to
-  the OLED.
-- `PlcIoTask` periodically services the SPI-based PLC I/O and provides
-  `PlcIo_ReadInput()` and `PlcIo_WriteOutput()` to program logic.
-- `ProgramRunTask` is suspended while the menu is active. Entering an item
-  initializes and processes that program; returning to the menu suspends it.
-- Program processing should be non-blocking. The task calls the active
-  program's `Process` function periodically, so use `ProgramTimer` for delays
-  and timing sequences rather than blocking sleeps.
-- **Machine** uses all eight PLC inputs for equipment requests, program
-  selection, alarm reset, and program start, so no input is assigned to a Part
-  sensor. Its current channel mapping is:
-
-  | Input | Signal | Output | Signal |
-  | --- | --- | --- | --- |
-  | 1 | Door open request | 1 | Door open |
-  | 2 | Door close request | 2 | Door closed |
-  | 3 | Workholding open request | 3 | Workholding open |
-  | 4 | Workholding close request | 4 | Workholding closed |
-  | 5 | Program-select bit 1 | 5 | Processing |
-  | 6 | Program-select bit 2 | 6 | Not processing |
-  | 7 | Alarm reset | 7 | End signal |
-  | 8 | Program start | 8 | Alarm |
-
-  The item screen shows the machine phase, door/workholding states, and
-  selected program code. The emergency-stop switch pauses Machine, turns its
-  PLC outputs off, and displays an emergency-stop status. Pressing the switch
-  again resumes the saved program state.
-- Machine settings start with the equipment-presence options. Enabled Door and
-  Workholding components expose their own setting groups; Programs and Signals
-  have separate groups. Use up/down to select, `B` to open a group or edit a
-  setting, left/right to choose a value, and left to return from a group. The
-  main page displays `< Back  B:Sel  Start >`; a subgroup displays
-  `<:Groups B:Edit`.
 
 ## Adding a simulation program
 
