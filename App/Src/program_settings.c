@@ -1,3 +1,7 @@
+/**
+ * @file program_settings.c
+ * @brief Provides validated access to each program's setting definitions and selected options.
+ */
 #include "program_settings.h"
 #include "main.h"
 #include "programs.h"
@@ -15,6 +19,7 @@ static const ProgramSettingList_t program_setting_lists[PROGRAM_COUNT] = {
 
 static volatile uint8_t selected_options[PROGRAM_COUNT][PROGRAM_SETTINGS_MAX_COUNT];
 
+/** Check that a program and setting index refer to a defined setting. */
 static uint8_t ProgramSettings_Validate(ProgramId_t program, uint8_t setting)
 {
     if ((uint8_t)program >= PROGRAM_COUNT ||
@@ -25,6 +30,7 @@ static uint8_t ProgramSettings_Validate(ProgramId_t program, uint8_t setting)
     return 1;
 }
 
+/** Validate setting definitions and initialize every setting to its default option. */
 void ProgramSettings_Init(void)
 {
     for (uint8_t program = 0; program < PROGRAM_COUNT; program++) {
@@ -38,6 +44,7 @@ void ProgramSettings_Init(void)
         for (uint8_t setting = 0; setting < list.count; setting++) {
             const ProgramSettingDescriptor_t *descriptor = &list.settings[setting];
 
+            // Reject incomplete definitions before making them available to callers.
             if (descriptor->name == NULL || descriptor->options == NULL ||
                 descriptor->option_count == 0 ||
                 descriptor->default_option >= descriptor->option_count) {
@@ -55,6 +62,7 @@ void ProgramSettings_Init(void)
     }
 }
 
+/** Return the number of settings defined for a program. */
 uint8_t ProgramSettings_GetCount(ProgramId_t program)
 {
     if ((uint8_t)program >= PROGRAM_COUNT) {
@@ -64,6 +72,7 @@ uint8_t ProgramSettings_GetCount(ProgramId_t program)
     return program_setting_lists[program].count;
 }
 
+/** Return a setting's display name. */
 const char *ProgramSettings_GetName(ProgramId_t program, uint8_t setting)
 {
     if (!ProgramSettings_Validate(program, setting)) {
@@ -72,6 +81,7 @@ const char *ProgramSettings_GetName(ProgramId_t program, uint8_t setting)
     return program_setting_lists[program].settings[setting].name;
 }
 
+/** Return the selected option index for a setting. */
 uint8_t ProgramSettings_GetOptionIndex(ProgramId_t program, uint8_t setting)
 {
     if (!ProgramSettings_Validate(program, setting)) {
@@ -80,6 +90,7 @@ uint8_t ProgramSettings_GetOptionIndex(ProgramId_t program, uint8_t setting)
     return selected_options[program][setting];
 }
 
+/** Return the number of available options for a setting. */
 uint8_t ProgramSettings_GetOptionCount(ProgramId_t program, uint8_t setting)
 {
     if (!ProgramSettings_Validate(program, setting)) {
@@ -88,8 +99,8 @@ uint8_t ProgramSettings_GetOptionCount(ProgramId_t program, uint8_t setting)
     return program_setting_lists[program].settings[setting].option_count;
 }
 
-const char *ProgramSettings_GetOptionLabel(ProgramId_t program, uint8_t setting,
-                                           uint8_t option)
+/** Return the display label for a specified setting option. */
+const char *ProgramSettings_GetOptionLabel(ProgramId_t program, uint8_t setting, uint8_t option)
 {
     if (!ProgramSettings_Validate(program, setting)) {
         return "";
@@ -104,20 +115,20 @@ const char *ProgramSettings_GetOptionLabel(ProgramId_t program, uint8_t setting,
     return descriptor->options[option].label;
 }
 
+/** Return the configured value of the currently selected option. */
 int32_t ProgramSettings_GetValue(ProgramId_t program, uint8_t setting)
 {
     if (!ProgramSettings_Validate(program, setting)) {
         return 0;
     }
 
-    const ProgramSettingDescriptor_t *descriptor =
-        &program_setting_lists[program].settings[setting];
+    const ProgramSettingDescriptor_t *descriptor = &program_setting_lists[program].settings[setting];
     const uint8_t option = selected_options[program][setting];
     return descriptor->options[option].value;
 }
 
-void ProgramSettings_SetOptionIndex(ProgramId_t program, uint8_t setting,
-                                    uint8_t option)
+/** Select a valid option for a setting. */
+void ProgramSettings_SetOptionIndex(ProgramId_t program, uint8_t setting, uint8_t option)
 {
     if (!ProgramSettings_Validate(program, setting)) {
         return;
