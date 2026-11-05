@@ -50,7 +50,6 @@ typedef enum {
 typedef enum {
     MACHINE_SETTING_HAS_DOOR,
     MACHINE_SETTING_HAS_WORKHOLDING,
-    MACHINE_SETTING_HAS_ESTOP,
     MACHINE_SETTING_DOOR_CONTROL,
     MACHINE_SETTING_DOOR_FEEDBACK,
     MACHINE_SETTING_DOOR_TRAVEL,
@@ -119,7 +118,6 @@ static const ProgramSettingOption_t machine_polarity_options[] = {
 const ProgramSettingDescriptor_t Machine_Settings[MACHINE_SETTING_COUNT] = {
     {"Has door", machine_boolean_options, 2, 0},
     {"Has workholding", machine_boolean_options, 2, 0},
-    {"Has E-stop", machine_boolean_options, 2, 0},
     {"Door ctrl", machine_control_options, 2, 0},
     {"Door fb", machine_feedback_options, 4, 0},
     {"Door time", machine_travel_options, 7, 2},
@@ -183,15 +181,15 @@ static int32_t Machine_GetSetting(uint8_t setting)
 /* Counts the visible rows in the Machine settings overview. */
 uint8_t MachineSettings_GetMainRowCount(void)
 {
-    return (uint8_t)(3 + (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) != 0) + (Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING) != 0) + 2);
+    return (uint8_t)(2 + (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) != 0) + (Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING) != 0) + 2);
 }
 
 /* Maps a Machine overview row to its settings group, or UINT8_MAX for settings. */
 uint8_t MachineSettings_GetMainGroupAtRow(uint8_t row)
 {
-    uint8_t group_row = 3;
+    uint8_t group_row = 2;
 
-    if (row < 3) {
+    if (row < 2) {
         return UINT8_MAX;
     }
     if (Machine_GetSetting(MACHINE_SETTING_HAS_DOOR) != 0) {
@@ -220,7 +218,7 @@ uint8_t MachineSettings_GetMainRowForGroup(MachineSettingsGroup_t group)
 {
     const uint8_t row_count = MachineSettings_GetMainRowCount();
 
-    for (uint8_t row = 3; row < row_count; row++) {
+    for (uint8_t row = 2; row < row_count; row++) {
         if (MachineSettings_GetMainGroupAtRow(row) == (uint8_t)group) {
             return row;
         }
@@ -452,10 +450,10 @@ static void Machine_UpdateDevice(uint8_t enabled, uint8_t *position_open,
 static void Machine_UpdateEquipment(uint8_t button_events)
 {
     const uint8_t process_running = machine_state == MACHINE_RUNNING;
-    const uint8_t door_open_request =      Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST)      || (!process_running && (button_events & BUTTON_PROGRAM_USER_1) != 0U);
-    const uint8_t door_close_request =     Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST)     || (!process_running && (button_events & BUTTON_PROGRAM_USER_2) != 0U);
-    const uint8_t workhold_open_request =  Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST)  || (!process_running && (button_events & BUTTON_PROGRAM_USER_3) != 0U);
-    const uint8_t workhold_close_request = Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST) || (!process_running && (button_events & BUTTON_PROGRAM_USER_4) != 0U);
+    const uint8_t door_open_request =      Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST)      || (!process_running && (button_events & BUTTON_PROGRAM_USER_4) != 0U);
+    const uint8_t door_close_request =     Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST)     || (!process_running && (button_events & BUTTON_PROGRAM_USER_3) != 0U);
+    const uint8_t workhold_open_request =  Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST)  || (!process_running && (button_events & BUTTON_PROGRAM_USER_1) != 0U);
+    const uint8_t workhold_close_request = Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST) || (!process_running && (button_events & BUTTON_PROGRAM_USER_2) != 0U);
 
     // Updates the settings for the door.
     Machine_UpdateDevice(
@@ -739,7 +737,7 @@ void Machine_Resume(void)
     Menu_RequestRedraw();
 }
 
-/* Stops machine outputs and motion unless an E-stop alarm is latched. */
+/* Stops machine outputs and motion unless a Machine error is latched. */
 void Machine_Stop(void)
 {
     if (machine_state == MACHINE_ERROR) {
@@ -756,8 +754,7 @@ void Machine_Stop(void)
 
 uint8_t Machine_IsRunning(void)
 {
-    return machine_state == MACHINE_RUNNING &&
-           !Button_IsEmergencyActive();
+    return machine_state == MACHINE_RUNNING && !Button_IsEmergencyActive();
 }
 
 /* Returns a short text description of the current Machine state. */

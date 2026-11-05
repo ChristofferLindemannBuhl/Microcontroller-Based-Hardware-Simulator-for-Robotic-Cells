@@ -127,9 +127,7 @@ void Gripper_Process(uint8_t button_events)
 
     // Opposing PLC edges cancel out. A panel button command takes priority.
     if (activate_edge != deactivate_edge) {
-        pending_command = activate_edge
-            ? GRIPPER_COMMAND_CLOSE
-            : GRIPPER_COMMAND_OPEN;
+        pending_command = activate_edge ? GRIPPER_COMMAND_CLOSE : GRIPPER_COMMAND_OPEN;
     }
     if ((button_events & BUTTON_PROGRAM_USER_1) != 0U) {
         pending_command = GRIPPER_COMMAND_OPEN;
@@ -175,6 +173,19 @@ void Gripper_Process(uint8_t button_events)
     Gripper_SetOutputs(0, 0, 0);
     ProgramTimer_Start(&movement_timer);
     Menu_RequestRedraw();
+}
+
+/** Turn off every gripper output when leaving the program. */
+void Gripper_Stop(void)
+{
+    pending_command = GRIPPER_COMMAND_NONE;
+    gripper_state = GRIPPER_IDLE;
+    for (uint8_t output = 1; output <= 8; output++) {
+        PlcIo_WriteOutput(output, 0U);
+        if (output <= GRIPPER_OUTPUT_CLOSED_WITHOUT_PART) {
+            output_states[output - 1U] = 0U;
+        }
+    }
 }
 
 /** Pause the movement timer and turn all gripper position outputs off. */

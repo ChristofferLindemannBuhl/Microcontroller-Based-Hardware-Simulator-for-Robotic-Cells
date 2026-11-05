@@ -205,11 +205,21 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
         }
 
         if (active_screen == MENU_SCREEN_ITEM) {
-            // Stop the active program before returning to its settings.
+            // Suspend the active program, then clear its outputs before leaving.
             ProgramRun_Stop();
-            if (item_selected == PROGRAM_MACHINE) {
-                // Stopping the machine program also clears machine-specific outputs.
-                Machine_Stop();
+            switch ((ProgramId_t)item_selected) {
+                case PROGRAM_MACHINE:
+                    Machine_Stop();
+                    break;
+                case PROGRAM_GRIPPER:
+                    Gripper_Stop();
+                    break;
+                case PROGRAM_TEST_IO:
+                    TestIo_Stop();
+                    break;
+                default:
+                    Error_Handler();
+                    break;
             }
             active_screen = MENU_SCREEN_SETTINGS;
             return 1;
@@ -235,8 +245,8 @@ static uint8_t Controller_HandleButtonClick(void)
     }
 
     if (item_selected == PROGRAM_MACHINE && machine_settings_group == MACHINE_SETTINGS_GROUP_MAIN && !setting_editing) {
-        // The first three machine rows are direct options; later rows open subgroups.
-        if (selected_setting < 3) {
+        // The first two machine rows are direct options; later rows open subgroups.
+        if (selected_setting < 2) {
             draft_option = ProgramSettings_GetOptionIndex(PROGRAM_MACHINE, selected_setting);
             setting_editing = 1;
             return 1;

@@ -6,41 +6,39 @@ program that runs while its item screen is active.
 
 ## Hardware
 
-### MCU and development setup
+### MCU and connected hardware
 
 - **MCU:** STMicroelectronics STM32F412ZGT6 (ARM Cortex-M4 with FPU).
-- The repository does not identify the exact development-board product name.
 - The `.ioc` configuration uses STM32CubeMX and STM32Cube firmware for STM32F4
   version 1.28.3.
-- Programming/debugging requires a compatible SWD probe (for example, an
-  ST-LINK) connected to the target. Confirm the board's power and debug
-  connections before programming.
+
+The controller connects the MCU to an X-NUCLEO-PLC01A1 digital I/O board, an
+SSD1306 OLED, a two-axis joystick, four program buttons, and an emergency-stop
+button. The wiring diagram below shows the system connections.
+
+![Controller hardware wiring diagram](./Documentation/diagrams/Full_Schematic.jpg)
 
 ### Peripherals and signal connections
 
 | Function | MCU peripheral / pins | Notes |
 | --- | --- | --- |
-| Joystick X | PC0 / ADC1 channel 10 | Read by ADC1 with circular DMA. |
-| Joystick Y | PA3 / ADC1 channel 3 | Read by ADC1 with circular DMA. |
-| Controller button | PC3 / EXTI line 3 | Pull-up, falling-edge interrupt with debounce; each press toggles LD3. |
-| Emergency button | PC5 / EXTI line 5 | Pull-up, both-edge interrupt; each debounced press toggles the emergency stop. Active state pauses the current program and forces PLC outputs off; reset resumes the saved program state. |
-| Emergency LED | PF6 / TIM10 channel 1 | PWM output is off at startup and while emergency stop is inactive. During an emergency stop, brightness ramps from 0% to 100% in 1 second and back down in 1 second. |
-| User buttons 1–4 | PF11, PF12, PF15, PG14 / EXTI lines 11, 12, 15, 14 | Pull-up, falling-edge interrupts with debounce; each press toggles LD1. |
-| Onboard LEDs | LD1 (green), LD2 (blue), LD3 (red) | LD1 toggles from user buttons 1–4; LD3 toggles from the controller button. |
-| SSD1306 OLED | I2C2: PF0 SDA, PF1 SCL | Configured for a 128x64 display at address `0x3C` (shifted for STM32 HAL). |
-| PLC I/O SPI bus | SPI1: PA5 SCK, PA6 MISO, PA7 MOSI | Shared serial bus for the PLC I/O devices. |
-| PLC input chip select | PD15 / `SPI_CS1` | Used by the PLC input read. |
-| PLC output chip select | PD14 / `SPI_CS2` | Used by the PLC output write. |
+| Joystick X | PC0 / ADC1 channel 10 | ADC1 scans continuously with circular DMA. |
+| Joystick Y | PA3 / ADC1 channel 3 | ADC1 scans continuously with circular DMA. |
+| Controller button | PC3 / EXTI line 3 | Pull-up, falling-edge interrupt, and software debounce; used for menu selection and setting edits. |
+| Emergency-stop button | PC5 / EXTI line 5 | Pull-up, both-edge interrupt, and software debounce; toggles the emergency-stop state. |
+| Program buttons 1–4 | PF11, PF12, PF15, PG14 | Pull-up, falling-edge interrupts, and software debounce. Their functions are shown in the Runtime overview. |
+| Emergency LED | PF6 / TIM10 channel 1 | PWM is off when emergency stop is inactive. When active, the LED stays at 100% for 1 second, then ramps down for 250 ms and up for 250 ms; the 1.5-second cycle repeats. |
+| Onboard LEDs | LD1: PB0, LD2: PB7, LD3: PB14 | Configured as GPIO outputs; the current application does not toggle them. |
+| SSD1306 OLED | I2C1: PB6 SCL, PB9 SDA | 128x64 display, address `0x3C` (shifted for STM32 HAL). |
+| PLC I/O bus | SPI1: PA5 SCK, PA6 MISO, PA7 MOSI | Shared serial bus to the PLC I/O board. |
+| PLC input chip select | PD15 / `SPI_CS1` | Selects the input device. |
+| PLC output chip select | PD14 / `SPI_CS2` | Selects the output device. |
 | PLC output enable | PE9 / `SPI_OUT_EN` | Set high by `PlcIo_Init()`. |
-| Debug UART | USART3: PD8 TX, PD9 RX | Configured for 115200 baud, 8 data bits, no parity, 1 stop bit. `printf` output is routed to this UART. |
+| Debug UART | USART3: PD8 TX, PD9 RX | 115200 baud, 8 data bits, no parity, 1 stop bit; `printf` output is routed here. |
 
-The firmware calls the PLC channels Input 1–8 and Output 1–8. Check the wiring
-and PLC I/O hardware documentation to confirm which physical terminals map to
-each channel before connecting equipment.
-
-Other peripherals, including USB OTG FS, are initialized by the generated
-project configuration but are not required for the menu/program flow described
-below.
+PLC channels are numbered Input 1–8 and Output 1–8 in the firmware. Their
+signal assignments for the Machine program are listed in the Runtime overview.
+Check the I/O board and external wiring before connecting equipment.
 
 ## Development environment
 
@@ -51,19 +49,14 @@ STM32CubeMX configuration is stored in
 
 Required tools:
 
-- Visual Studio Code with the CMake Tools extension (or equivalent CMake
-  command-line support).
-- CMake 3.22 or later.
-- Ninja.
+- Visual Studio Code with the CMake Tools extension.
+- CMake 3.22 or later and Ninja.
 - The GNU Arm Embedded toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-g++`,
   `arm-none-eabi-objcopy`, and `arm-none-eabi-size`).
 - STM32CubeMX to inspect or regenerate the peripheral configuration.
-- STM32 extension for VS Code to program the MCU.
+- The STM32 extension for VS Code to flash and debug the MCU.
 
-The toolchain file is [`cmake/gcc-arm-none-eabi.cmake`](./cmake/gcc-arm-none-eabi.cmake).
-The project vendors its STM32 HAL, CMSIS, and FreeRTOS sources in `Drivers/`
-and `Middlewares/`. The SSD1306 display driver is organized separately in
-[`Drivers/SSD1306`](./Drivers/SSD1306).
+### Structure
 
 Project-owned code is organized as follows:
 
@@ -79,13 +72,18 @@ Core/
   Src/                 # STM32CubeMX-generated startup/peripheral code
 ```
 
+Application code and program logic live under `App/`; generated MCU setup and
+RTOS task integration live under `Core/`. The SSD1306 driver is kept separate
+from application code under `Drivers/SSD1306/`. STM32 HAL, CMSIS, and FreeRTOS
+dependencies are included in `Drivers/` and `Middlewares/`.
+
 ## Build
 
 ### In VS Code
 
 1. Open the repository folder in VS Code.
-2. Let CMake Tools configure the `Debug` preset, or select the `Debug` configure
-   preset from the CMake status bar.
+2. Let CMake Tools configure the `Debug` preset, or select `Debug` in the
+   CMake status bar.
 3. Select **Build** in the CMake status bar.
 
 The resulting ELF is:
@@ -119,12 +117,11 @@ The firmware is programmed from VS Code using the **STM32 extension** and an
 
 1. Connect the ST-LINK to the target's SWD connector and power the board.
 2. Build the project using the CMake Tools `Debug` preset.
-3. In the STM32 extension, select/configure the connected target and ST-LINK
-   probe if prompted.
-4. Use the extension's flash, download, or debug action to program the built
-   firmware. If it asks for an image, select
-   `build/Debug/freertos_oled_display_test.elf`.
-5. Reset or run the target from the extension.
+3. Open **Run and Debug** in VS Code and select
+   **STM32Cube: Launch ST-Link GDB Server**.
+4. Start debugging with the green arrow or press F5. The launch configuration
+   builds the project and starts the ST-LINK GDB server using the selected
+   project ELF.
 
 The exact menu labels can differ between STM32 extension versions. Ensure it
 uses the ST-LINK connected to this MCU and the just-built ELF.
@@ -133,33 +130,57 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
 
 - `ControllerTask` reads joystick values from ADC1 DMA and processes debounced
   button presses. The controller button selects and commits settings in the
-  menu. In Machine, buttons 1/2 open/close the door and buttons 3/4
-  open/close the workholding; in Gripper, buttons 1 and 2 open and close the
-  gripper. The
-  buttons have no program action in menus, settings, or Test IO. The emergency
-  button pauses the active program, forces PLC outputs off, and displays the
-  emergency status on Machine and Gripper screens. Pressing it again resumes
-  the saved program state.
-- Each program declares its own setting descriptors in its source file
-  (`Gripper_Settings` in `App/Src/programs/gripper.c`; the Door and Camera
-  examples are `DoorTemplate_Settings` and `CameraTemplate_Settings`). The
-  Machine program has its own descriptors in `App/Src/programs/machine.c`.
-  Each descriptor provides a display name, an explicit list of
-  labeled values, and a default option index. The three I/O templates define
-  Settings 1–5 as ON/OFF and Settings 6–7 as 0/10/20/30; Machine defines named
-  equipment and cycle settings. A program can
-  read its committed value with
-  `ProgramSettings_GetValue(program_id, setting_index)`; setting indexes are
-  zero-based, and the getter returns the integer configured in that option.
-  `ProgramSettings_Init()` applies the descriptor defaults at boot.
+  menu. The four program buttons follow their physical 2x2 positions (not
+  numerical button order):
+
+  Machine button commands are disabled during processing and while the machine
+  is in an error state.
+
+  **Machine**
+
+  ```
+  +-----------------+---------------------+
+  | Open door       | Open workholding    |
+  +-----------------+---------------------+
+  | Close door      | Close workholding   |
+  +-----------------+---------------------+
+  ```
+
+  **Gripper**
+
+  ```
+  +------+----------------+
+  | Idle | Open gripper   |
+  +------+----------------+
+  | Idle | Close gripper  |
+  +------+----------------+
+  ```
+
+  These buttons have no program action in menus, settings, or Test IO. The
+  emergency button pauses the active program, forces PLC outputs off, and
+  displays the emergency status on Machine and Gripper screens. Pressing it
+  again resumes the saved program state.
+- Each program declares its setting descriptors in its source file:
+  `Machine_Settings`, `Gripper_Settings`, and `TestIo_Settings`. Each descriptor
+  provides a display name, labeled options with integer values, and a default
+  option index. Test IO defines one ON/OFF setting for each of its eight
+  outputs; Gripper defines its start position, part selection, and movement
+  times; Machine defines its equipment, cycle, and signal settings. A program
+  can read its selected value with
+  `ProgramSettings_GetValue(program_id, setting_index)`. Setting indexes are
+  zero-based, and the getter returns the integer value for the selected option.
+  `ProgramSettings_Init()` applies descriptor defaults at startup. Settings are
+  held in RAM and reset to those defaults after a restart.
 - To change a program's settings, edit its `*_Settings` array and matching
   `*_SETTING_COUNT` in `App/Inc/programs.h`. Each option's label is shown in
   the UI and its integer value is returned to program logic; `default_option`
   selects an option by zero-based index. When adding another program, declare
-  its descriptor array and add it to the program-settings registry in
-  `App/Src/program_settings.c`.
-- The settings screen shows four rows at a time, with a scrollbar and a footer
-  divider/control hint (`<-- Back : Confirm -->`).
+  its descriptor array, add it to the registry in
+  `App/Src/program_settings.c`, and add a settings renderer to the dispatcher
+  in `App/Src/menu.c`.
+- Settings lists show up to four rows at a time with a scrollbar. Gripper and
+  Test IO show `<:Back B:Edit ->:Start`; Machine shows context-specific hints
+  for its main settings page and subgroups.
 - `MenuTask` owns OLED rendering. The controller and active simulation program
   request display updates through `MenuQueue`; programs do not draw directly to
   the OLED.
@@ -170,24 +191,38 @@ uses the ST-LINK connected to this MCU and the just-built ELF.
 - Program processing should be non-blocking. The task calls the active
   program's `Process` function periodically, so use `ProgramTimer` for delays
   and timing sequences rather than blocking sleeps.
-- **Machine** follows the robot-commanded I/O mapping in `machine_definition.md`.
-  The optional Part sensor setting is omitted because the specified mapping
-  assigns all eight PLC inputs to other signals. Its item screen shows the
-  machine phase, door/workholding movement state, and selected program code.
-  The emergency-stop switch pauses the Machine program, de-energizes its PLC
-  outputs, and shows an emergency-stop status. Pressing the switch again
-  resumes the saved program state. Fault-injection controls are not currently
-  exposed.
+- **Machine** uses all eight PLC inputs for equipment requests, program
+  selection, alarm reset, and program start, so no input is assigned to a Part
+  sensor. Its current channel mapping is:
+
+  | Input | Signal | Output | Signal |
+  | --- | --- | --- | --- |
+  | 1 | Door open request | 1 | Door open |
+  | 2 | Door close request | 2 | Door closed |
+  | 3 | Workholding open request | 3 | Workholding open |
+  | 4 | Workholding close request | 4 | Workholding closed |
+  | 5 | Program-select bit 1 | 5 | Processing |
+  | 6 | Program-select bit 2 | 6 | Not processing |
+  | 7 | Alarm reset | 7 | End signal |
+  | 8 | Program start | 8 | Alarm |
+
+  The item screen shows the machine phase, door/workholding states, and
+  selected program code. The emergency-stop switch pauses Machine, turns its
+  PLC outputs off, and displays an emergency-stop status. Pressing the switch
+  again resumes the saved program state.
 - Machine settings start with the equipment-presence options. Enabled Door and
   Workholding components expose their own setting groups; Programs and Signals
   have separate groups. Use up/down to select, `B` to open a group or edit a
-  setting, left/right to choose a value, and left to return from a group.
+  setting, left/right to choose a value, and left to return from a group. The
+  main page displays `< Back  B:Sel  Start >`; a subgroup displays
+  `<:Groups B:Edit`.
 
 ## Adding a simulation program
 
-The menu order, `ProgramId_t` values, item-screen draw table, task dispatch, and
-CMake source list must all include a new program. Keep their ordering aligned:
-the selected menu index is cast to `ProgramId_t`.
+The `ProgramId_t` values, menu item and icon arrays, item-screen draw table,
+settings renderer dispatch, task dispatch, and CMake source list must all
+include a new program where applicable. Keep the menu item order aligned with
+`ProgramId_t`, because the selected menu index is cast to it.
 
 For example, to add a new `Conveyor` program:
 
@@ -196,10 +231,13 @@ For example, to add a new `Conveyor` program:
    ```c
    void Conveyor_Init(void);
    void Conveyor_Process(void);
+   void Conveyor_Pause(void);
+   void Conveyor_Resume(void);
    ```
 
    `Conveyor_Init()` runs each time the item is entered. `Conveyor_Process()`
-   runs periodically while the item remains active. Initialize outputs to a
+   runs periodically while the item remains active. `Conveyor_Pause()` and
+   `Conveyor_Resume()` handle emergency-stop pauses. Initialize outputs to a
    known safe state as appropriate, and avoid blocking calls.
 
 2. **Declare the program API.** Add those prototypes to
@@ -207,26 +245,31 @@ For example, to add a new `Conveyor` program:
    program state, expose a getter here too; keep the state itself private to
    `conveyor.c`.
 
-3. **Add the menu item and renderer.** In [`App/Inc/menu.h`](./App/Inc/menu.h),
-   increase `NUM_ITEMS`. In [`App/Src/menu.c`](./App/Src/menu.c), add the item
-   name and icon in the correct
-   position, implement its screen drawing function, and add that function at the
-   matching position in `item_screens`. Have the renderer read program state
-   through getters. When program state changes, call `Menu_RequestRedraw()` so
-   the menu task refreshes the active item screen.
+3. **Add the menu item and renderer.** `NUM_ITEMS` is derived from
+   `PROGRAM_COUNT`; do not increment it independently. In
+   [`App/Src/menu.c`](./App/Src/menu.c), add the item name and icon in the
+   correct position, implement its screen drawing function, and add that
+   function at the matching position in `item_screens`. Have the renderer read
+   program state through getters. When program state changes, call
+   `Menu_RequestRedraw()` so the menu task refreshes the active item screen.
 
-4. **Add the program ID and task dispatch.** Add `PROGRAM_CONVEYOR` at the
-   matching position in [`App/Inc/program_run.h`](./App/Inc/program_run.h).
-   Add calls to `Conveyor_Init()` and `Conveyor_Process()` in the corresponding
-   switches in `StartProgramRunTask()` in
-   [`Core/Src/freertos.c`](./Core/Src/freertos.c). Keep the ID order aligned
-   with the menu item order.
+4. **Add the program ID and task dispatch.** Add `PROGRAM_CONVEYOR` before
+   `PROGRAM_COUNT` in [`App/Inc/program_run.h`](./App/Inc/program_run.h), in
+   the same order as the menu item. Add `Conveyor_Init()`,
+   `Conveyor_Process()`, `Conveyor_Pause()`, and `Conveyor_Resume()` to the
+   corresponding switches in `StartProgramRunTask()` in
+   [`Core/Src/freertos.c`](./Core/Src/freertos.c).
 
-5. **Register the source with CMake.** Add
+5. **Register settings if the program has them.** Add a descriptor array and
+   count to `App/Src/programs/conveyor.c` and `App/Inc/programs.h`, register
+   them in `App/Src/program_settings.c`, and add a renderer case in
+   `Menu_DrawProgramSettingsScreen()` in `App/Src/menu.c`.
+
+6. **Register the source with CMake.** Add
    `App/Src/programs/conveyor.c` to the
    `target_sources()` list in [`CMakeLists.txt`](./CMakeLists.txt).
 
-6. **Build and test.** Build the Debug preset, then verify menu selection,
+7. **Build and test.** Build the Debug preset, then verify menu selection,
    entering the new screen, program processing, display updates, and returning
    to the menu. Check that the program leaves PLC outputs in an appropriate
    state when it is no longer active.
