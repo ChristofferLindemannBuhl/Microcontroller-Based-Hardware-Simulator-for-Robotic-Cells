@@ -18,6 +18,11 @@ extern osMessageQueueId_t MenuQueueHandle;
 
 typedef void (*ScreenDrawFunc)(void);
 
+static void Menu_DrawProgramSettingsList(
+    ProgramId_t program, uint8_t selected_setting, uint8_t editing,
+    uint8_t draft_option);
+
+/** Wait for the previous screen transfer before starting another DMA update. */
 static void Menu_FlushScreenDMA(void)
 {
     if (ssd1306_UpdateScreenDMA() != HAL_OK) {
@@ -29,18 +34,16 @@ static void Menu_FlushScreenDMA(void)
 const char *menu_items[NUM_ITEMS] = { "Machine","Gripper", "Test IO"};
 
 // Menu item icons
-const uint8_t *bitmap_icons[NUM_ITEMS] = {
-    bitmap_icon_machine, bitmap_icon_gripper, bitmap_icon_bug
-};
+const uint8_t *bitmap_icons[NUM_ITEMS] = {bitmap_icon_machine, bitmap_icon_gripper, bitmap_icon_bug};
 
+/** Initialize the OLED display driver. */
 void Menu_Init(){
     ssd1306_Init();
 }
 
 /* Helper function called by the controller to push updates to the queue */
-void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
-                     uint8_t editing, uint8_t draft_option,
-                     MachineSettingsGroup_t machine_group)
+/** Pack the current menu selection and enqueue it for the menu task. */
+void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting, uint8_t editing, uint8_t draft_option, MachineSettingsGroup_t machine_group)
 {
     // Keep the display state in the existing 16-bit queue message.
     uint32_t view_state = (uint32_t)(item & 0x03)
@@ -50,10 +53,12 @@ void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
                         | ((uint32_t)machine_group << 19);
     uint32_t msg = ((uint32_t)screen << 24) | view_state;
     
+    // Queue the packed state without waiting if the queue is full.
     // Put message in queue, do not block (timeout 0)
     osMessageQueuePut(MenuQueueHandle, &msg, 0, 0); 
 }
 
+/** Enqueue a redraw request while keeping the current menu selection. */
 void Menu_RequestRedraw(void)
 {
     const uint32_t msg = (uint32_t)MENU_REFRESH_SCREEN << 24;
@@ -64,6 +69,7 @@ void Menu_RequestRedraw(void)
 }
 
 /* Task loop function called from freertos.c MenuTask */
+/** Receive menu updates and redraw the active screen when needed. */
 void Menu_Process(void)
 {
     static uint8_t current_screen = MENU_SCREEN_MENU;
@@ -75,8 +81,7 @@ void Menu_Process(void)
     uint32_t msg;
     
     // Block task completely until a message arrives in the queue
-    const osStatus_t queue_status = osMessageQueueGet(
-        MenuQueueHandle, &msg, NULL, MENU_PROCESSING_REFRESH_TICKS);
+    const osStatus_t queue_status = osMessageQueueGet(MenuQueueHandle, &msg, NULL, MENU_PROCESSING_REFRESH_TICKS);
     if (queue_status == osOK)
     {
         // Unpack the message
@@ -90,21 +95,20 @@ void Menu_Process(void)
             current_setting = (uint8_t)((view_state >> 2) & 0xFFU);
             current_draft_option = (uint8_t)((view_state >> 10) & 0xFFU);
             current_editing = (uint8_t)((view_state >> 18) & 0x01U);
-            current_machine_group =
-                (MachineSettingsGroup_t)((view_state >> 19) & 0x07U);
+            current_machine_group = (MachineSettingsGroup_t)((view_state >> 19) & 0x07U);
         }
 
+        // Redraw the screen using the latest stored selection and edit state.
         switch (current_screen) {
             case MENU_SCREEN_MENU:
                 Menu_DrawProgramsScreen(current_item);
                 break;
             case MENU_SCREEN_SETTINGS:
                 if (current_item >= 0 && current_item < NUM_ITEMS) {
-                    Menu_DrawSettingsScreen((ProgramId_t)current_item,
-                                            current_setting,
-                                            current_editing,
-                                            current_draft_option,
-                                            current_machine_group);
+                    Menu_DrawProgramSettingsScreen(
+                        (ProgramId_t)current_item, current_setting,
+                        current_editing, current_draft_option,
+                        current_machine_group);
                 }
                 break;
             case MENU_SCREEN_ITEM:
@@ -114,14 +118,13 @@ void Menu_Process(void)
                 Error_Handler();
                 break;
         }
-    } else if (queue_status == osErrorTimeout &&
-               current_screen == MENU_SCREEN_ITEM &&
-               current_item == PROGRAM_MACHINE &&
-               Machine_IsRunning()) {
+    } else if (queue_status == osErrorTimeout && current_screen == MENU_SCREEN_ITEM && current_item == PROGRAM_MACHINE && Machine_IsRunning()) {
+        // Periodically refresh the running machine screen to animate its spinner.
         Menu_DrawItemScreen(current_item);
     }
 }
 
+/** Draw the gripper status, its three outputs, and a back hint. */
 void Screen_DrawGripper(void)
 {
     ssd1306_Fill(Black);
@@ -135,16 +138,15 @@ void Screen_DrawGripper(void)
     static const char *const output_names[] = {
         "Open", "With part", "No part"
     };
+    // Show each gripper output with its configured label and current ON/OFF state.
     for (uint8_t output = 1; output <= 3; output++) {
         char output_text[24];
         const uint8_t row_y = 23 + (output - 1) * 8;
-        snprintf(output_text, sizeof(output_text), "O%u %s",
-                 (unsigned int)output, output_names[output - 1]);
+        snprintf(output_text, sizeof(output_text), "O%u %s", (unsigned int)output, output_names[output - 1]);
         ssd1306_SetCursor(3, row_y);
         ssd1306_WriteString(output_text, Font_6x8, White);
         ssd1306_SetCursor(104, row_y);
-        ssd1306_WriteString(Gripper_GetOutput(output) ? "ON" : "OFF",
-                            Font_6x8, White);
+        ssd1306_WriteString(Gripper_GetOutput(output) ? "ON" : "OFF", Font_6x8, White);
     }
 
     ssd1306_SetCursor(3, 55);
@@ -152,6 +154,7 @@ void Screen_DrawGripper(void)
     Menu_FlushScreenDMA();
 }
 
+/** Draw all eight input and output states in two columns. */
 void Screen_DrawTestIO(void)
 {
     ssd1306_Fill(Black);
@@ -181,13 +184,17 @@ void Screen_DrawTestIO(void)
 }
 
 
+/** Draw machine status, equipment positions, and an animated run indicator. */
 static void Screen_DrawMachine(void)
 {
+    // Coordinates for the eight points around the run spinner.
     static const uint8_t spinner_points[MACHINE_SPINNER_FRAME_COUNT][2] = {
         {0, 2}, {2, 0}, {4, 0}, {6, 2},
         {6, 4}, {4, 6}, {2, 6}, {0, 4}
     };
+    // Keep the frame between redraws so the spinner appears animated.
     static uint8_t spinner_frame;
+    // Map the two-bit PLC program code to the text shown in the header.
     static const char *const program_labels[] = {
         "Machine: Program 0",
         "Machine: Program 1",
@@ -197,19 +204,21 @@ static void Screen_DrawMachine(void)
     const uint8_t program_code = Machine_GetProgramCode();
     const char *status = Machine_GetStatus();
     const uint16_t status_width = (uint16_t)(strlen(status) * 7U);
-    const uint8_t centered_status_x = status_width < 128U
-        ? (uint8_t)((128U - status_width) / 2U)
-        : 0U;
+    // Center the status using the approximate width of the 7x10 font.
+    const uint8_t centered_status_x = status_width < 128U ? (uint8_t)((128U - status_width) / 2U) : 0U;
 
+    // Draw the selected program and machine status at the top of the screen.
     ssd1306_Fill(Black);
     ssd1306_SetCursor(2, 1);
-    ssd1306_WriteString((char *)program_labels[program_code],
-                        Font_6x8, White);
+    ssd1306_WriteString((char *)program_labels[program_code],Font_6x8, White);
     ssd1306_Line(0, 11, 127, 11, White);
 
+    // Draw status
     ssd1306_SetCursor(centered_status_x, 20);
     ssd1306_WriteString((char *)status, Font_7x10, White);
+    // Draw spinner if the machine is running
     if (Machine_IsRunning()) {
+        // Leave the current point empty; moving it each redraw creates rotation.
         for (uint8_t point = 0; point < MACHINE_SPINNER_FRAME_COUNT; point++) {
             if (point != spinner_frame) {
                 const uint8_t x = 118U + spinner_points[point][0];
@@ -220,6 +229,7 @@ static void Screen_DrawMachine(void)
         spinner_frame = (spinner_frame + 1U) % MACHINE_SPINNER_FRAME_COUNT;
     }
 
+    // Show the current door and workholding positions below the run status.
     ssd1306_SetCursor(4, 36);
     ssd1306_WriteString("Door:", Font_6x8, White);
     ssd1306_SetCursor(40, 36);
@@ -227,23 +237,24 @@ static void Screen_DrawMachine(void)
     ssd1306_SetCursor(4, 44);
     ssd1306_WriteString("Workhold:", Font_6x8, White);
     ssd1306_SetCursor(58, 44);
-    ssd1306_WriteString((char *)Machine_GetWorkholdingStatus(),
-                        Font_6x8, White);
-
+    ssd1306_WriteString((char *)Machine_GetWorkholdingStatus(), Font_6x8, White);
     ssd1306_Line(0, 53, 118, 53, White);
     ssd1306_SetCursor(4, 56);
     ssd1306_WriteString("< Back", Font_6x8, White);
     Menu_FlushScreenDMA();
 }
 
+/** Draw the selected program and its neighboring items with a scrollbar. */
 void Menu_DrawProgramsScreen(int item_selected)
 {
     int item_sel_previous;
     int item_sel_next;
 
+    // Wait until DMA is finished before clearing the buffer for the next screen.
     ssd1306_WaitForDMA();
     ssd1306_Fill(Black);
 
+    // Choose neighboring items and wrap at the beginning or end of the list.
     item_sel_previous = item_selected - 1;
     if (item_sel_previous < 0) {
         item_sel_previous = NUM_ITEMS - 1; 
@@ -254,60 +265,68 @@ void Menu_DrawProgramsScreen(int item_selected)
         item_sel_next = 0; 
     } 
 
+    // Highlight the current item between its previous and next neighbors.
     ssd1306_DrawBitmap(0, 22, bitmap_item_sel_outline, 128, 21, White);
 
+    // Draw previous item.
     ssd1306_DrawBitmap(4, 2, bitmap_icons[item_sel_previous], 16, 16, White);
     ssd1306_SetCursor(25, 5); 
     ssd1306_WriteString((char *)menu_items[item_sel_previous], Font_7x10, White);
 
+    // Draw current item.
     ssd1306_DrawBitmap(4, 24, bitmap_icons[item_selected], 16, 16, White);
     ssd1306_SetCursor(25, 23); 
     ssd1306_WriteString((char *)menu_items[item_selected], Font_11x18, White);
 
+    // Draw next item.
     ssd1306_DrawBitmap(4, 46, bitmap_icons[item_sel_next], 16, 16, White);
     ssd1306_SetCursor(25, 49); 
     ssd1306_WriteString((char *)menu_items[item_sel_next], Font_7x10, White);
 
+    // Draw scrollbar background
     ssd1306_DrawBitmap(120, 0, bitmap_scrollbar_background, 8, 64, White);
 
+    // Position the scrollbar handle according to the selected program.
     uint8_t handle_height = 64 / NUM_ITEMS;
     uint8_t handle_y1 = handle_height * item_selected;
     uint8_t handle_y2 = handle_y1 + handle_height - 1; 
-
     ssd1306_FillRectangle(125, handle_y1, 127, handle_y2, White);
-    //ssd1306_UpdateScreen();
+
     Menu_FlushScreenDMA();
 }
 
-static void Menu_DrawMachineSettingsScreen(
-    uint8_t selected_row, uint8_t editing, uint8_t draft_option,
-    MachineSettingsGroup_t group)
+/** Draw the main machine settings page or a selected machine settings group. */
+static void Menu_DrawMachineSettingsScreen(uint8_t selected_row, uint8_t editing, uint8_t draft_option, MachineSettingsGroup_t group)
 {
+    // The main page and each subgroup have their own row list.
     const uint8_t main_page = group == MACHINE_SETTINGS_GROUP_MAIN;
-    const uint8_t row_count = main_page
-        ? MachineSettings_GetMainRowCount()
-        : MachineSettings_GetGroupSettingCount(group);
+    const uint8_t row_count = main_page ? MachineSettings_GetMainRowCount() : MachineSettings_GetGroupSettingCount(group);
     const uint8_t scrollbar_top = 0;
     const uint8_t scrollbar_height = 64;
+    // Show up to four rows, shifting the viewport to keep later selections visible.
     const uint8_t first_row = selected_row >= 4 ? selected_row - 3 : 0;
 
+    // Reject invalid selection state before using it to access settings.
     if (row_count == 0 || selected_row >= row_count) {
         Error_Handler();
         return;
     }
 
+    // Keep the selected row visible within the four-row viewport.
     ssd1306_WaitForDMA();
     ssd1306_Fill(Black);
     ssd1306_SetCursor(3, 1);
     if (main_page) {
+        // Main settings page.
         ssd1306_WriteString("Machine setup", Font_6x8, White);
     } else {
+        // Sub settings page.
         ssd1306_WriteString("Group: ", Font_6x8, White);
-        ssd1306_WriteString((char *)MachineSettings_GetGroupName(group),
-                            Font_6x8, White);
+        ssd1306_WriteString((char *)MachineSettings_GetGroupName(group),Font_6x8, White);
     }
     ssd1306_Line(0, 10, 118, 10, White);
 
+    // Render only the rows that fit in the visible settings area.
     for (uint8_t visible_index = 0; visible_index < 4; visible_index++) {
         const uint8_t row = first_row + visible_index;
         const uint8_t row_y = 12 + visible_index * 10;
@@ -323,23 +342,27 @@ static void Menu_DrawMachineSettingsScreen(
         }
 
         if (main_page && row >= 3) {
+            // Main-page rows after the direct settings entries open subgroups.
             const uint8_t child_group = MachineSettings_GetMainGroupAtRow(row);
-            label = MachineSettings_GetGroupName(
-                (MachineSettingsGroup_t)child_group);
+            label = MachineSettings_GetGroupName((MachineSettingsGroup_t)child_group);
             value = ">";
         } else {
-            setting = main_page
-                ? row
-                : MachineSettings_GetSettingIndex(group, row);
+            // Convert this visible row to the setting's index.
+            if (main_page) {
+                setting = row;
+            } else {
+                setting = MachineSettings_GetSettingIndex(group, row);
+            }
+
             label = ProgramSettings_GetName(PROGRAM_MACHINE, setting);
-            value = ProgramSettings_GetOptionLabel(
-                PROGRAM_MACHINE, setting,
-                editing_selected
-                    ? draft_option
-                    : ProgramSettings_GetOptionIndex(PROGRAM_MACHINE, setting));
+
+            // Show the draft option while editing; otherwise show the saved option.
+            const uint8_t option = editing_selected ? draft_option : ProgramSettings_GetOptionIndex(PROGRAM_MACHINE, setting);
+            value = ProgramSettings_GetOptionLabel(PROGRAM_MACHINE, setting, option);
         }
 
         if (selected) {
+            // Filled highlight means the selected setting is being edited.
             if (editing_selected) {
                 ssd1306_FillRectangle(1, row_y - 1, 118, row_y + 8, White);
             } else {
@@ -353,29 +376,38 @@ static void Menu_DrawMachineSettingsScreen(
         ssd1306_WriteString((char *)value, Font_6x8, text_color);
     }
 
+    // Draw bottom bar.
     ssd1306_Line(0, 52, 118, 52, White);
     SSD1306_Font_t compact_hint_font = {5, 8, Font_6x8.data, NULL};
     ssd1306_SetCursor(3, 55);
-    ssd1306_WriteString(main_page ? "< Back  B:Sel  Start >"
-                                  : "<:Groups B:Edit",
-                        compact_hint_font, White);
+    ssd1306_WriteString(main_page ? "< Back  B:Sel  Start >" : "<:Groups B:Edit",compact_hint_font, White);
 
+    // Scale the scrollbar handle position across the available rows.
     ssd1306_DrawBitmap(120, 0, bitmap_scrollbar_background, 8, 64, White);
     const uint8_t handle_height = 8;
     const uint8_t scroll_range = scrollbar_height - handle_height;
-    const uint8_t handle_y1 = scrollbar_top +
-        (row_count > 1
-            ? (uint8_t)(((uint16_t)scroll_range * selected_row) /
-                        (row_count - 1))
-            : 0);
-    ssd1306_FillRectangle(125, handle_y1, 127,
-                          handle_y1 + handle_height - 1, White);
+    const uint8_t handle_y1 = scrollbar_top + (row_count > 1 ? (uint8_t)(((uint16_t)scroll_range * selected_row) / (row_count - 1)) : 0);
+    ssd1306_FillRectangle(125, handle_y1, 127,handle_y1 + handle_height - 1, White);
     Menu_FlushScreenDMA();
 }
 
-void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
-                             uint8_t editing, uint8_t draft_option,
-                             MachineSettingsGroup_t machine_group)
+/** Draw the Gripper settings using the shared program-settings layout. */
+static void Menu_DrawGripperSettingsScreen(uint8_t selected_setting, uint8_t editing, uint8_t draft_option)
+{   
+    Menu_DrawProgramSettingsList(PROGRAM_GRIPPER, selected_setting, editing, draft_option);
+}
+
+/** Draw the Test IO settings using the shared program-settings layout. */
+static void Menu_DrawTestIoSettingsScreen(uint8_t selected_setting, uint8_t editing, uint8_t draft_option)
+{
+    Menu_DrawProgramSettingsList(PROGRAM_TEST_IO, selected_setting, editing, draft_option);
+}
+
+
+/** Draw the shared settings-list layout for Gripper and Test IO. */
+static void Menu_DrawProgramSettingsList(
+    ProgramId_t program, uint8_t selected_setting, uint8_t editing,
+    uint8_t draft_option)
 {
     SSD1306_Font_t compact_hint_font = {5, 8, Font_6x8.data, NULL};
     const uint8_t setting_count = ProgramSettings_GetCount(program);
@@ -384,20 +416,16 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
     uint8_t first_setting;
     const char *program_name;
 
-    if (program == PROGRAM_MACHINE) {
-        Menu_DrawMachineSettingsScreen(selected_setting, editing, draft_option,
-                                       machine_group);
-        return;
-    }
-
-    if ((uint8_t)program >= NUM_ITEMS || setting_count == 0 ||
-        selected_setting >= setting_count) {
+    // Stop before rendering if the selection does not match this program's settings.
+    if (setting_count == 0 || selected_setting >= setting_count) {
         Error_Handler();
         return;
     }
+    // Start the four-row viewport far enough back to keep the selection visible.
     first_setting = selected_setting >= 4 ? selected_setting - 3 : 0;
     program_name = menu_items[program];
 
+    // Wait until the previous DMA transfer is complete before reusing the display buffer.
     ssd1306_WaitForDMA();
     ssd1306_Fill(Black);
     ssd1306_SetCursor(3, 1);
@@ -405,6 +433,7 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
     ssd1306_WriteString((char *)program_name, Font_6x8, White);
     ssd1306_Line(0, 10, 118, 10, White);
 
+    // Draw up to four settings, stopping when there are no more rows to show.
     for (uint8_t visible_index = 0; visible_index < 4; visible_index++) {
         const uint8_t setting = first_setting + visible_index;
         const uint8_t row_y = 12 + visible_index * 10;
@@ -417,13 +446,14 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
             break;
         }
 
-        option = editing_selected
-               ? draft_option
-               : ProgramSettings_GetOptionIndex(program, setting);
+        // Show the unsaved draft only for the row currently being edited.
+        option = editing_selected ? draft_option : ProgramSettings_GetOptionIndex(program, setting);
+        // Invert the text color against the filled selection highlight.
         const SSD1306_COLOR text_color = editing_selected ? Black : White;
         setting_name = ProgramSettings_GetName(program, setting);
 
         if (selected) {
+            // Use a filled highlight while editing and an outline while browsing.
             if (editing_selected) {
                 ssd1306_FillRectangle(1, row_y - 1, 118, row_y + 8, White);
             } else {
@@ -434,27 +464,48 @@ void Menu_DrawSettingsScreen(ProgramId_t program, uint8_t selected_setting,
         ssd1306_SetCursor(4, row_y);
         ssd1306_WriteString((char *)setting_name, Font_6x8, text_color);
         ssd1306_SetCursor(67, row_y);
-        ssd1306_WriteString((char *)ProgramSettings_GetOptionLabel(program, setting, option),
-                            Font_6x8, text_color);
+        ssd1306_WriteString((char *)ProgramSettings_GetOptionLabel(program, setting, option),Font_6x8, text_color);
     }
 
+    // Show the navigation hints below the settings list.
     ssd1306_Line(0, 52, 118, 52, White);
     ssd1306_SetCursor(9, 55);
-    ssd1306_WriteString("<:Back B:Edit ->:Start",
-                        compact_hint_font, White);
+    ssd1306_WriteString("<:Back B:Edit ->:Start",compact_hint_font, White);
 
+    // Scale the scrollbar handle position to the selected setting's place in the list.
     ssd1306_DrawBitmap(120, 0, bitmap_scrollbar_background, 8, 64, White);
     const uint8_t handle_height = scrollbar_height / setting_count;
     const uint8_t scroll_range = scrollbar_height - handle_height;
-    const uint8_t handle_y1 = scrollbar_top +
-        (setting_count > 1
-            ? (uint8_t)(((uint16_t)scroll_range * selected_setting) /
-                        (setting_count - 1))
-            : 0);
+    const uint8_t handle_y1 = scrollbar_top + (setting_count > 1 ? (uint8_t)(((uint16_t)scroll_range * selected_setting) / (setting_count - 1)) : 0);
     const uint8_t handle_y2 = handle_y1 + handle_height - 1;
     ssd1306_FillRectangle(125, handle_y1, 127, handle_y2, White);
     Menu_FlushScreenDMA();
 }
+
+/** Dispatch settings rendering to the selected program's screen function. */
+void Menu_DrawProgramSettingsScreen(ProgramId_t program, uint8_t selected_setting, uint8_t editing, uint8_t draft_option, MachineSettingsGroup_t machine_group)
+{
+    if ((uint8_t)program >= NUM_ITEMS) {
+        Error_Handler();
+        return;
+    }
+
+    switch (program) {
+        case PROGRAM_MACHINE:
+            Menu_DrawMachineSettingsScreen(selected_setting, editing, draft_option, machine_group);
+            break;
+        case PROGRAM_GRIPPER:
+            Menu_DrawGripperSettingsScreen(selected_setting, editing, draft_option);
+            break;
+        case PROGRAM_TEST_IO:
+            Menu_DrawTestIoSettingsScreen(selected_setting, editing, draft_option);
+            break;
+        default:
+            Error_Handler();
+            break;
+    }
+}
+
 
 const ScreenDrawFunc item_screens[NUM_ITEMS] = {
     Screen_DrawMachine,
@@ -462,6 +513,7 @@ const ScreenDrawFunc item_screens[NUM_ITEMS] = {
     Screen_DrawTestIO
 };
 
+/** Validate the selected item index and draw its corresponding item screen. */
 void Menu_DrawItemScreen(int item_selected)
 {
     if (item_selected >= 0 && item_selected < NUM_ITEMS) {
