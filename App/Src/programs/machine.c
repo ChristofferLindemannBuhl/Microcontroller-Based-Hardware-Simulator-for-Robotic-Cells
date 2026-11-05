@@ -452,23 +452,12 @@ static void Machine_UpdateDevice(uint8_t enabled, uint8_t *position_open,
 static void Machine_UpdateEquipment(uint8_t button_events)
 {
     const uint8_t process_running = machine_state == MACHINE_RUNNING;
-    const uint8_t door_open_request =
-        Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST) ||
-        (!process_running &&
-         (button_events & BUTTON_PROGRAM_USER_1) != 0U);
-    const uint8_t door_close_request =
-        Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST) ||
-        (!process_running &&
-         (button_events & BUTTON_PROGRAM_USER_2) != 0U);
-    const uint8_t workhold_open_request =
-        Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST) ||
-        (!process_running &&
-         (button_events & BUTTON_PROGRAM_USER_3) != 0U);
-    const uint8_t workhold_close_request =
-        Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST) ||
-        (!process_running &&
-         (button_events & BUTTON_PROGRAM_USER_4) != 0U);
+    const uint8_t door_open_request =      Machine_ReadInput(MACHINE_INPUT_DOOR_OPEN_REQUEST)      || (!process_running && (button_events & BUTTON_PROGRAM_USER_1) != 0U);
+    const uint8_t door_close_request =     Machine_ReadInput(MACHINE_INPUT_DOOR_CLOSE_REQUEST)     || (!process_running && (button_events & BUTTON_PROGRAM_USER_2) != 0U);
+    const uint8_t workhold_open_request =  Machine_ReadInput(MACHINE_INPUT_WORKHOLD_OPEN_REQUEST)  || (!process_running && (button_events & BUTTON_PROGRAM_USER_3) != 0U);
+    const uint8_t workhold_close_request = Machine_ReadInput(MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST) || (!process_running && (button_events & BUTTON_PROGRAM_USER_4) != 0U);
 
+    // Updates the settings for the door.
     Machine_UpdateDevice(
         (uint8_t)Machine_GetSetting(MACHINE_SETTING_HAS_DOOR),
         &door_position_open, &door_moving, &door_target_open,
@@ -479,6 +468,7 @@ static void Machine_UpdateEquipment(uint8_t button_events)
         MACHINE_OUTPUT_DOOR_OPEN, MACHINE_OUTPUT_DOOR_CLOSED,
         &door_state_pulse_active, &door_travel_timer,
         &door_state_pulse_timer);
+    // Updates the settings for the workhold.
     Machine_UpdateDevice(
         (uint8_t)Machine_GetSetting(MACHINE_SETTING_HAS_WORKHOLDING),
         &workhold_position_open, &workhold_moving, &workhold_target_open,
@@ -494,6 +484,7 @@ static void Machine_UpdateEquipment(uint8_t button_events)
 /* Reads the two program-selection bits and returns their combined code. */
 uint8_t Machine_GetProgramCode(void)
 {
+    // Returns 0, 1, 2 or 3.
     return (uint8_t)(Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_1) | (Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_2) << 1));
 }
 
@@ -571,17 +562,21 @@ void Machine_Init(void)
 /* Advances equipment, start-delay, processing, and completion logic. */
 void Machine_Process(uint8_t button_events)
 {
+    // Freeze machine processing while the emergency stop is active.
     if (Button_IsEmergencyActive()) {
         return;
     }
 
+    // Read the current program and whether its configured start condition is active.
     const uint8_t program_code = Machine_GetProgramCode();
     const uint8_t start_requested = Machine_IsStartRequested(program_code);
 
+    // Equipment controls remain available outside the latched error state.
     if (machine_state != MACHINE_ERROR) {
         Machine_WriteAlarmOutput(0);
         Machine_UpdateEquipment(button_events);
 
+        // Refresh the display when the selected program changes.
         if (program_code != previous_display_program_code) {
             previous_display_program_code = program_code;
             Menu_RequestRedraw();
@@ -591,6 +586,7 @@ void Machine_Process(uint8_t button_events)
 
     switch (machine_state) {
         case MACHINE_ERROR: {
+            // Keep error outputs active until the reset input is pressed.
             const uint8_t reset_input = Machine_ReadInput(MACHINE_INPUT_ALARM_RESET);
             if (reset_input) {
                 start_armed = 0;
@@ -609,10 +605,12 @@ void Machine_Process(uint8_t button_events)
         }
 
         case MACHINE_IDLE:
+            // Re-arm only after the start request is released, preventing retriggering.
             if (!start_requested) {
                 start_armed = 1;
             } else if (start_armed) {
                 start_armed = 0;
+                // Validate start conditions before beginning the start delay.
                 const MachineError_t start_error = Machine_GetStartError();
                 if (start_error == MACHINE_ERROR_NONE) {
                     selected_program_code = program_code;
@@ -628,6 +626,7 @@ void Machine_Process(uint8_t button_events)
             break;
 
         case MACHINE_START_DELAY:
+            // Recheck start conditions after the delay before entering the run state.
             if (ProgramTimer_Expired(&machine_timer,(uint32_t)Machine_GetSetting(MACHINE_SETTING_START_DELAY))) {
                 const MachineError_t start_error = Machine_GetStartError();
                 if (start_error == MACHINE_ERROR_NONE) {
@@ -642,6 +641,7 @@ void Machine_Process(uint8_t button_events)
             break;
 
         case MACHINE_RUNNING:
+            // Stop the cycle immediately if a required running interlock fails.
             {
                 const MachineError_t interlock_error = Machine_GetRunningInterlockError();
                 if (interlock_error != MACHINE_ERROR_NONE) {
@@ -651,6 +651,7 @@ void Machine_Process(uint8_t button_events)
                     return;
                 }
             }
+            // End the cycle when its configured run time has elapsed.
             if (ProgramTimer_Expired(&machine_timer,Machine_GetCycleTimeMs())) {
                 end_pulse_active = 1;
                 ProgramTimer_Start(&end_pulse_timer);
@@ -660,6 +661,7 @@ void Machine_Process(uint8_t button_events)
             break;
 
         case MACHINE_COMPLETE:
+            // Return to idle according to the selected start-trigger mode.
             if (Machine_GetSetting(MACHINE_SETTING_START_TRIGGER) != 0) {
                 const uint32_t finish_delay_ms =
                     (uint32_t)Machine_GetSetting(MACHINE_SETTING_FINISH_DELAY) * 1000U;
@@ -682,12 +684,14 @@ void Machine_Process(uint8_t button_events)
             break;
     }
 
+    // Clear a pulsed end signal after its configured pulse duration.
     if (end_pulse_active &&
         Machine_GetSetting(MACHINE_SETTING_END_SIGNAL) == 1 &&
         ProgramTimer_Expired(&end_pulse_timer, MACHINE_COMMAND_PULSE_MS)) {
         end_pulse_active = 0;
     }
 
+    // Derive the processing outputs from the configured signal mode and run state.
     const int32_t process_state = Machine_GetSetting(MACHINE_SETTING_PROCESS_STATE);
     const uint8_t running = machine_state == MACHINE_RUNNING;
     const uint8_t processing_signal = process_state != 1 && running;
@@ -695,6 +699,7 @@ void Machine_Process(uint8_t button_events)
     Machine_WriteOutput(MACHINE_OUTPUT_PROCESSING, processing_signal);
     Machine_WriteOutput(MACHINE_OUTPUT_NOT_PROCESSING, not_processing_signal);
 
+    // The end output can indicate the complete state, a timed pulse, or stay off.
     const int32_t end_signal = Machine_GetSetting(MACHINE_SETTING_END_SIGNAL);
     if (end_signal == 0) {
         Machine_WriteOutput(MACHINE_OUTPUT_END,machine_state == MACHINE_COMPLETE);
