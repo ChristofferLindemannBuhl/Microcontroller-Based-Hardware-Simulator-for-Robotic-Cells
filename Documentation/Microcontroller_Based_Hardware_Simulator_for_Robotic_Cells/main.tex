@@ -173,6 +173,24 @@ Keeping the code modular is just as important. We want to organize our software 
 
 Finally, state and resource management must be implemented to manage the distinct simulation programs (e.g., machine vs. gripper). Because these simulations share the same physical I/O pins, they cannot be active simultaneously. The software architecture must include a central state-machine mechanism controlled by the UI. This mechanism ensures mutual exclusion, loading only one set of simulation logic into memory at a time and giving it exclusive access to read and write to the peripheral I/O layer.
 
+\subsection{Communication Protocols}
+\label{sub:communication_protocols}
+Each periphal communcaties through a communication protocol.
+
+\begin{itemize}
+    \item \textbf{X-NUCLEO-PLC01A1 Interface (SPI):}
+    The PLC expansion board communicates with the STM32 via the Serial Peripheral Interface (SPI) bus alongside chip-select GPIO lines, as specified by the shield's hardware architecture. Operating over SPI enables full-duplex transfers, allowing output data to be sent to the VNI8200XP driver while reading input states from the CLT01-38SQ7 simultaneously. Interrupt-driven SPI transfers ensure predictable timing without blocking other tasks.
+    
+    \item \textbf{OLED Display Interface (I2C):}
+    The OLED screen connects over the I2C bus using two data wires (SDA and SCL) plus power. To keep display rendering smooth, graphics are prepared in a frame buffer in memory and sent to the screen in quick bursts, preventing visual glitches or flickering.
+    
+    \item \textbf{Thumbstick and Control Input (ADC \& GPIO):}
+    The thumbstick uses two analog axes ($X$ and $Y$) sampled continuously by the MCU's internal Analog-to-Digital Converter (ADC). The $X$-axis controls horizontal movement for navigating between screens or confirming options, while the $Y$-axis handles vertical deflection for scrolling through menu items. The integrated push-button is connected to a digital GPIO pin with an internal pull-up resistor and hardware debouncing logic, triggering an instant interrupt whenever pressed.
+    \item \textbf{PWM}
+    bla bla
+ 
+\end{itemize}
+
 
 %--------------------------------------------------------------------------------------------------
 
@@ -188,7 +206,7 @@ Now that we have established what the system needs to do in Section \ref{sec:ana
 \label{fig:system_overview}
 \end{figure}
 
-Figure \ref{fig:system_overview} shows the overall layout of the hardware system, with individual components examined in further detail in the following section. At the center of the architecture is the microcontroller unit (MCU), which acts as the central processing unit to coordinate all system operations. To implement user interaction and cell selection, an OLED display provides visual feedback for menu navigation, which is managed via physical control inputs consisting of a thumbstick joystick and a push-button. 
+Figure \ref{fig:system_overview} shows the overall layout of the hardware system, with individual components examined in further detail in the following section. At the center of the architecture is the microcontroller unit (MCU), which acts as the central processing unit to coordinate all system operations. To implement user interaction and cell selection, an OLED display provides visual feedback for menu navigation, which is managed via physical control inputs consisting of a thumbstick joystick and  push-buttons. 
 \newline
 
 For industrial communication, a dedicated 24V I/O interface connects the simulator to the industrial robot, allowing it to handle 24V signals safely without exposing the low-voltage MCU to potentially damaging voltage levels. The PLC shield is powered by the robot cell’s 24V power supply, which feeds the I/O interface directly. A USB cable connected to the MCU powers the board and is also used to program it.
@@ -331,185 +349,6 @@ To add manual controls to the simulator, 4 buttons will be added to the system. 
 \end{figure}
 
 
-\subsection{Communication Protocols}
-\label{sub:communication_protocols}
-Each periphal communcaties through a communication protocol.
-
-\begin{itemize}
-    \item \textbf{X-NUCLEO-PLC01A1 Interface (SPI):}
-    The PLC expansion board communicates with the STM32 via the Serial Peripheral Interface (SPI) bus alongside chip-select GPIO lines, as specified by the shield's hardware architecture. Operating over SPI enables full-duplex transfers, allowing output data to be sent to the VNI8200XP driver while reading input states from the CLT01-38SQ7 simultaneously. Interrupt-driven SPI transfers ensure predictable timing without blocking other tasks.
-    
-    \item \textbf{OLED Display Interface (I2C):}
-    The OLED screen connects over the I2C bus using two data wires (SDA and SCL) plus power. To keep display rendering smooth, graphics are prepared in a frame buffer in memory and sent to the screen in quick bursts, preventing visual glitches or flickering.
-    
-    \item \textbf{Thumbstick and Control Input (ADC \& GPIO):}
-    The thumbstick uses two analog axes ($X$ and $Y$) sampled continuously by the MCU's internal Analog-to-Digital Converter (ADC). The $X$-axis controls horizontal movement for navigating between screens or confirming options, while the $Y$-axis handles vertical deflection for scrolling through menu items. The integrated push-button is connected to a digital GPIO pin with an internal pull-up resistor and hardware debouncing logic, triggering an instant interrupt whenever pressed.
-\end{itemize}
-
-
-\subsection{Software Architecture and Program Modularity}
-
-Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific simulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output simulation programs.
-
-\subsubsection{User Interface}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.7\linewidth]{diagrams/menu_navigation_state.jpg}
-\caption{UI state machine}
-\label{fig:ui_state_machine}
-\end{figure}
-Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available simulation programs, such as the machine, gripper or io-test modules.
-
-Hovering over a program and pressing right on the thumbpad selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thubmstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
-
-\subsubsection{Program Structure using a Real Time Operating System}
-
-To achieve this behavior, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
-
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=1\linewidth]{diagrams/high_level_system_architecture.drawio.png}
-\caption{High-Level System Architecture}
-\label{fig:high_level_system_architecture}
-\end{figure}
-
-Figure \ref{fig:high_level_system_architecture} illustrates a high-level overview of the program structure and runtime lifecycle. Execution begins in `main.c`, where hardware peripherals and core system components are initialized before handing control over to the RTOS scheduler. Once started, the scheduler manages task execution based on priority and frequency.
-
-The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialization function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
-\begin{itemize}
-    \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
-    \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
-    \item \textbf{PlcIoTask}: Manages the low-level interface and state for the industrial inputs and outputs.
-    \item \textbf{ProgramRunnerTask}: Executes the currently selected simulation program. By isolating simulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, simulation logic interacts directly with `PlcIoTask` to safely request and update states.
-\end{itemize}
-
-Inter-task communication is established using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize simulation progress with the user interface and physical hardware states.
-
-
-\subsubsection{Files and Functions}
-As outlined in the previous section, each systems responsibility and task requires dedicated implementation logic, which is structured into separate source and header files. 
-
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=1\linewidth]{diagrams/files_and_functions.drawio.png}
-\caption{High-Level System Architecture}
-\label{fig:files_and_functions}
-\end{figure}
-
-Figure \ref{fig:files_and_functions} maps out the file organization and their primary public functions. Each core module follows a standardized structure, featuring initialization and continuous processing routines (`Init` and `Process`). Additionally, the `menu.c` module contains specialized rendering functions—such as screen-specific drawing routines for the gripper, door, and camera simulations—to manage the dynamic content shown on the OLED display.
-
-Furthermore, Figure \ref{fig:files_and_functions} highlights the underlying hardware abstraction layer and communication dependencies. The `menu.c` module relies on the `ssd1306` driver to communicate with the microcontroller over the I2C bus. Similarly, `controller.c` interfaces with hardware inputs via the Analog-to-Digital Converter (ADC), while `plc\_io.c` manages industrial inputs and outputs via SPI communication with the X-NUCLEO-PLC01A1 shield, as previously detailed in section \ref{sub:communication_protocols} \nameref{sub:communication_protocols}.
-
-
-
-
-
-\subsubsection{Simulation Programs}
-The software will have 3 simulation programs that can test different functionalitis on the robot. Before simulation an advanced robot sequence program it is useful to quickly establish that every connection from the robot to our simulator device works and both ends can receive and send inputs/outputs.
-
-\paragraph{IO test program}
-This simulation program serves as a manual testing tool for verifying connections and testing different I/O configurations. It lets the user individually check or configure each I/O point to fit their specific use case. The program captures all robot outputs and displays them on screen as either ON or OFF, allowing users to trigger outputs from their robot software and verify that everything works correctly. It also handles inputs to the robot controller, letting users choose which signals to set ON or OFF directly within the setup and monitor them on screen. Ultimately, this makes it easy to manually trigger specific inputs and confirm that the robot behaves as expected.
-
-\paragraph{Gripper}
-This is the first automated simulation program, featuring 2 inputs and 3 outputs. The remaining I/Os are unused and set to OFF when the simulation starts.
-
-\begin{table}[htbp]
-    \centering
-    \begin{tabular}{lcc}
-        \toprule
-        & Inputs & Outputs \\
-        \midrule
-        1 & Activate & Open \\
-        2 & Deactivate & Closed with part \\
-        3 & X & Closed without part \\
-        4 & X & X \\
-        5 & X & X \\
-        6 & X & X \\
-        7 & X & X \\
-        8 & X & X \\
-        \bottomrule
-    \end{tabular}
-    \vspace{0.3em}
-    \caption{Overview of I/O signals for the gripper (Note: X indicates that the IO is unused)}
-    \label{tab:gripper_io}
-\end{table}
-
-The purpose of the gripper simulation program is to simulate a gripper cell designed to grasp and move objects. The gripper can either be open and ready to grab something, or closed, either with or without a part. It requires only two inputs: open and close. To let the user know whether the gripper has successfully grabbed something, there are three output signals: one for the open state, one for closed without a part, and one for closed with a part. To determine whether the gripper closes with or without a part, a configuration setting allows the user to specify whether it should always close with a part or without one.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.5\linewidth]{diagrams/gripper/Gripper.jpg}
-\caption{Gripper Simulation}
-\label{fig:Gripper}
-\end{figure}
-
-\paragraph{Machine}
-The Machine program simulates a typical machine cycle. A robot arm takes a
-part from a table, places it inside the machine, and removes it after
-processing. The simulation focuses on the signals exchanged during this
-sequence: opening and closing the door, opening and closing the workholding
-that holds the part, and indicating when the machine is processing. Processing
-is represented by a configurable wait. While the robot moves the part between
-the table and the machine, the simulation waits for the next request.
-
-The program uses all eight inputs and outputs to control and report the
-simulated cycle.
-
-\begin{table}[htbp]
-    \centering
-    \begin{tabular}{lcc}
-        \toprule
-        & Inputs & Outputs \\
-        \midrule
-        1 & Door open request & Door open \\
-        2 & Door close request & Door closed \\
-        3 & Workholding open request & Workholding open \\
-        4 & Workholding close request & Workholding closed \\
-        5 & Program-select bit 1 & Processing \\
-        6 & Program-select bit 2 & Not processing \\
-        7 & Alarm reset & End signal \\
-        8 & Program start & Alarm \\
-        \bottomrule
-    \end{tabular}
-    \vspace{0.3em}
-    \caption{Overview of I/O signals for the Machine simulation}
-    \label{tab:machine_io}
-\end{table}
-
-Inputs 1--4 request the door and workholding to open or close. Outputs 1--4
-report their simulated positions. Each component can only be in one position
-at a time. Inputs 5 and 6 select a program code from 0 to 3, which represents
-the type of processing and can determine how long the simulated process
-takes. Input 8 can be used to start a cycle.
-
-The program can be configured for different machine setups. For example, the
-user can choose whether a cycle starts from the program-start input or
-automatically when a nonzero program code is selected. The user can also
-disable the door if the simulated machine does not have one. A full overview
-of the settings can be found in Appendix X.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.67\linewidth]{diagrams/machine/machine_cycle.jpg}
-\caption{Machine simulation cycle}
-\label{fig:machine_cycle}
-\end{figure}
-
-The cycle in Figure \ref{fig:machine_cycle} starts in the idle state while the
-robot moves a part into the machine. The workholding then closes to secure the
-part, and the robot moves out before requesting the door to close. Once the
-door is closed, the simulated processing begins. When processing is complete,
-the door opens so the robot can enter and request the workholding to open. The
-robot then removes the part and the cycle can begin again.
-
-The simulation checks for unsafe conditions during the cycle. For example,
-if the door opens while the machine is processing, the simulation reports an
-error and stops the cycle until the error is reset. This behavior represents
-how a real machine can prevent operation when an unsafe condition occurs.
-
 \subsection{Physical Enclosure}
 This section focusses on the design of the physical enclosure that will hold all the parts together and create a barrier so that it comes together as one device that is protected when used for tests in the field or workshop. These will be designed in the 3D CAD program Onshape and 3D printed.
 
@@ -579,9 +418,195 @@ As a finishiong touch, the top case is then mounted ontop of the middle case clo
 At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. These are snapfits on top of the buttons so they easily can be placed on when the device is fully assembled.
 
 
+
+
+
+\subsection{Software Architecture and Program Modularity}
+
+Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific simulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output simulation programs.
+
+
+\subsubsection{User Interface}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{diagrams/menu_navigation_state.jpg}
+\caption{UI state machine}
+\label{fig:ui_state_machine}
+\end{figure}
+Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available simulation programs, such as the machine, gripper or io-test modules.
+
+Hovering over a program and pressing right on the thumbpad selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thubmstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
+
+\subsubsection{Program Structure using a Real Time Operating System}
+\label{design_programStructure}
+To achieve this behavior, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
+
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/high_level_system_architecture.drawio.png}
+\caption{High-Level System Architecture}
+\label{fig:high_level_system_architecture}
+\end{figure}
+
+Figure \ref{fig:high_level_system_architecture} illustrates a high-level overview of the program structure and runtime lifecycle. Execution begins in `main.c`, where hardware peripherals and core system components are initialized before handing control over to the RTOS scheduler. Once started, the scheduler manages task execution based on priority and frequency.
+
+The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialization function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
+\begin{itemize}
+    \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
+    \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
+    \item \textbf{PlcIoTask}: Manages the low-level interface and state for the industrial inputs and outputs.
+    \item \textbf{ProgramRunnerTask}: Executes the currently selected simulation program. By isolating simulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, simulation logic interacts directly with `PlcIoTask` to safely request and update states.
+\end{itemize}
+
+Inter-task communication is established using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize simulation progress with the user interface and physical hardware states.
+
+
+\subsubsection{Software structure}
+The firmware is divided into modules according to their responsibilities. This keeps the user interface, physical controls, industrial I/O, and simulation logic separate, while allowing them to work together through defined interfaces. Figure \ref{fig:files_and_functions} shows the main application modules and the lower-level functionality they use.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/files_and_functions.jpg}
+\caption{Application modules and their dependencies}
+\label{fig:files_and_functions}
+\end{figure}
+
+\emph{Menu.c} contains the menu and display logic and uses the SSD1306 driver to communicate with the OLED over I2C. The controller functionality is divided into separate modules for the thumbstick, buttons, and LED:
+\begin{itemize}
+    \item \textbf{controller.c}: Reads the thumbstick using the ADC and processes its input.
+    \item \textbf{button.c}: Reads the physical buttons through GPIO.
+    \item \textbf{led.c}: Controls the emergency-status LED using PWM.
+\end{itemize}
+
+These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The simulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behavior to be changed without duplicating the low-level communication with the shield.
+
+The available simulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no simulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one simulation program controls the shared PLC I/O at a time.
+
+Each simulation follows a common initialization and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
+
+Figure \ref{fig:program_runner_lifecycle} summarizes this sequence, including how the selected program identifier determines which initialization and processing functions are called. The following section describes the behavior and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth,height=0.75\textheight,keepaspectratio]{diagrams/program_runner_lifecycle.jpg}
+\caption{Program selection and execution lifecycle in \emph{ProgramRunnerTask}}
+\label{fig:program_runner_lifecycle}
+\end{figure}
+
+\subsubsection{{Simulation programs}}
+The software will have 3 simulation programs that can test different functionalitis on the robot. Before simulation an advanced robot sequence program it is useful to quickly establish that every connection from the robot to our simulator device works and both ends can receive and send inputs/outputs.
+
+\paragraph{IO test program}
+This simulation program serves as a manual testing tool for verifying connections and testing different I/O configurations. It lets the user individually check or configure each I/O point to fit their specific use case. The program captures all robot outputs and displays them on screen as either ON or OFF, allowing users to trigger outputs from their robot software and verify that everything works correctly. It also handles inputs to the robot controller, letting users choose which signals to set ON or OFF directly within the setup and monitor them on screen. Ultimately, this makes it easy to manually trigger specific inputs and confirm that the robot behaves as expected.
+
+\paragraph{Gripper}
+This is the first automated simulation program, featuring 2 inputs and 3 outputs. The remaining I/Os are unused and set to OFF when the simulation starts.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        & Inputs & Outputs \\
+        \midrule
+        1 & Activate & Open \\
+        2 & Deactivate & Closed with part \\
+        3 & X & Closed without part \\
+        4 & X & X \\
+        5 & X & X \\
+        6 & X & X \\
+        7 & X & X \\
+        8 & X & X \\
+        \bottomrule
+    \end{tabular}
+    \vspace{0.3em}
+    \caption{Overview of I/O signals for the gripper (Note: X indicates that the IO is unused)}
+    \label{tab:gripper_io}
+\end{table}
+
+The purpose of the gripper simulation program is to simulate a gripper cell designed to grasp and move objects. The gripper can either be open and ready to grab something, or closed, either with or without a part. It requires only two inputs: open and close. To let the user know whether the gripper has successfully grabbed something, there are three output signals: one for the open state, one for closed without a part, and one for closed with a part. To determine whether the gripper closes with or without a part, a configuration setting allows the user to specify whether it should always close with a part or without one.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{diagrams/gripper/Gripper.jpg}
+\caption{Gripper Simulation}
+\label{fig:Gripper}
+\end{figure}
+
+
+\paragraph{Machine}
+The Machine program simulates a typical machine cycle. A robot arm takes a
+part from a table, places it inside the machine, and removes it after
+processing. The simulation focuses on the signals exchanged during this
+sequence: opening and closing the door, opening and closing the workholding
+that holds the part, and indicating when the machine is processing. Processing
+is represented by a configurable wait. While the robot moves the part between
+the table and the machine, the simulation waits for the next request.
+
+The program uses all eight inputs and outputs to control and report the
+simulated cycle.
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{lcc}
+        \toprule
+        & Inputs & Outputs \\
+        \midrule
+        1 & Door open request & Door open \\
+        2 & Door close request & Door closed \\
+        3 & Workholding open request & Workholding open \\
+        4 & Workholding close request & Workholding closed \\
+        5 & Program-select bit 1 & Processing \\
+        6 & Program-select bit 2 & Not processing \\
+        7 & Alarm reset & End signal \\
+        8 & Program start & Alarm \\
+        \bottomrule
+    \end{tabular}
+    \vspace{0.3em}
+    \caption{Overview of I/O signals for the Machine simulation}
+    \label{tab:machine_io}
+\end{table}
+
+Inputs 1--4 request the door and workholding to open or close. Outputs 1--4
+report their simulated positions. Each component can only be in one position
+at a time. Inputs 5 and 6 select a program code from 0 to 3, which represents
+the type of processing and can determine how long the simulated process
+takes. Input 8 can be used to start a cycle.
+
+The program can be configured for different machine setups. For example, the
+user can choose whether a cycle starts from the program-start input or
+automatically when a nonzero program code is selected. The user can also
+disable the door if the simulated machine does not have one. A full overview of the different settings can be found in appendix x.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.67\linewidth]{diagrams/machine/machine_cycle.jpg}
+\caption{Machine simulation cycle}
+\label{fig:machine_cycle}
+\end{figure}
+
+The cycle in Figure \ref{fig:machine_cycle} starts in the idle state while the
+robot moves a part into the machine. The workholding then closes to secure the
+part, and the robot moves out before requesting the door to close. Once the
+door is closed, the simulated processing begins. When processing is complete,
+the door opens so the robot can enter and request the workholding to open. The
+robot then removes the part and the cycle can begin again.
+
+The simulation checks for unsafe conditions during the cycle. For example,
+if the door opens while the machine is processing, the simulation reports an
+error and stops the cycle until the error is reset. This behavior represents
+how a real machine can prevent operation when an unsafe condition occurs.
+
+For a demonstration of this cycle refer to appendix x.
+
+
+
+
 %--------------------------------------------------------------------------------------------------
 
 \section{Implementation}
+\label{implementation}
 
 \subsection{Hardware Schematic and Connections}
 \label{subsec: Hardware Schematic and Connections}

@@ -1,0 +1,62 @@
+@startuml
+title Simulation program selection and execution
+
+autonumber
+
+actor User
+participant "Menu / ControllerTask" as Controller
+participant ProgramRunnerTask as Runner
+participant "Selected simulation\n(Machine, Gripper, or I/O test)" as Program
+participant "PLC I/O interface" as PlcIo
+
+User -> Controller: Select a program and confirm start
+Controller -> Runner: ProgramRun_Start(programId)\nStore ID, mark for initialization, resume task
+activate Runner
+
+alt Machine selected
+    Runner -> Program: Machine_Init()
+else Gripper selected
+    Runner -> Program: Gripper_Init()
+else I/O test selected
+    Runner -> Program: TestIo_Init()
+end
+
+note over Runner, Program
+  ProgramRunnerTask dispatches calls to the module
+  matching the selected program ID. Only one program
+  is processed at a time.
+end note
+
+loop While the simulation is running
+    alt Machine selected
+        Runner -> Program: Machine_Process(events)
+    else Gripper selected
+        Runner -> Program: Gripper_Process(events)
+    else I/O test selected
+        Runner -> Program: TestIo_Process()
+    end
+    Program -> PlcIo: Read inputs / update outputs
+    Runner -> Runner: osDelay(10 ms)
+end
+
+note over Controller, Runner
+  The loop runs until ControllerTask stops the simulation.
+  ProgramRun_Stop() suspends ProgramRunnerTask; it does not
+  poll for the stop request inside the loop.
+end note
+
+User -> Controller: Press left to stop
+Controller -> Runner: ProgramRun_Stop()
+deactivate Runner
+
+alt Machine was selected
+    Controller -> Program: Machine_Stop()
+else Gripper was selected
+    Controller -> Program: Gripper_Stop()
+else I/O test was selected
+    Controller -> Program: TestIo_Stop()
+end
+
+Controller -> Controller: Return to program settings screen
+
+@enduml
