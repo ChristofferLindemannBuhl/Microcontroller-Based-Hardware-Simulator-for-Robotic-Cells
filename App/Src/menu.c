@@ -201,7 +201,7 @@ static void Screen_DrawMachine(void)
         "Machine: Program 2",
         "Machine: Program 3"
     };
-    const uint8_t program_code = Machine_GetProgramCode();
+    const uint8_t program_code = Machine_GetDisplayedProgramCode();
     const char *status = Machine_GetStatus();
     const uint16_t status_width = (uint16_t)(strlen(status) * 7U);
     // Center the status using the approximate width of the 7x10 font.
