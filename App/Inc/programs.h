@@ -50,6 +50,7 @@ const char *Machine_GetStatus(void);
 const char *Machine_GetDoorStatus(void);
 const char *Machine_GetWorkholdingStatus(void);
 uint8_t Machine_GetProgramCode(void);
+uint8_t Machine_GetDisplayedProgramCode(void);
 uint8_t MachineSettings_GetMainRowCount(void);
 uint8_t MachineSettings_GetMainGroupAtRow(uint8_t row);
 uint8_t MachineSettings_GetMainRowForGroup(MachineSettingsGroup_t group);

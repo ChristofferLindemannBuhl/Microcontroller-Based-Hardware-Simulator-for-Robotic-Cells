@@ -486,6 +486,15 @@ uint8_t Machine_GetProgramCode(void)
     return (uint8_t)(Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_1) | (Machine_ReadInput(MACHINE_INPUT_PROGRAM_BIT_2) << 1));
 }
 
+/* Keeps the accepted program visible until the machine returns to idle. */
+uint8_t Machine_GetDisplayedProgramCode(void)
+{
+    if (machine_state != MACHINE_IDLE && selected_program_code != 0) {
+        return selected_program_code;
+    }
+    return Machine_GetProgramCode();
+}
+
 /* Returns whether the configured start condition is currently active. */
 static uint8_t Machine_IsStartRequested(uint8_t program_code)
 {
@@ -608,10 +617,10 @@ void Machine_Process(uint8_t button_events)
                 start_armed = 1;
             } else if (start_armed) {
                 start_armed = 0;
+                selected_program_code = program_code;
                 // Validate start conditions before beginning the start delay.
                 const MachineError_t start_error = Machine_GetStartError();
                 if (start_error == MACHINE_ERROR_NONE) {
-                    selected_program_code = program_code;
                     end_pulse_active = 0;
                     ProgramTimer_Start(&machine_timer);
                     Machine_SetState(MACHINE_START_DELAY);
@@ -664,7 +673,6 @@ void Machine_Process(uint8_t button_events)
                 const uint32_t finish_delay_ms =
                     (uint32_t)Machine_GetSetting(MACHINE_SETTING_FINISH_DELAY) * 1000U;
                 if (ProgramTimer_Expired(&machine_timer, finish_delay_ms)) {
-                    start_armed = 1;
                     if (Machine_GetSetting(MACHINE_SETTING_END_SIGNAL) != 1) {
                         end_pulse_active = 0;
                     }
