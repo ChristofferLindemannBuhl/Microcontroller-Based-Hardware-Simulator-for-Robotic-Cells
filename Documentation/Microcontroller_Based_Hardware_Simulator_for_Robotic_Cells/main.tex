@@ -1234,9 +1234,113 @@ The PLC I/O task does not send a menu message when an input changes. It only upd
 Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialization function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behavior.
 
 \subsubsection{Program Settings}
-Program settings are defined alongside each program as arrays of \texttt{ProgramSettingDescriptor\_t} values. A descriptor contains the setting name, its available options, and the default option. Each option has a display label and an integer value, allowing the menu to show a readable choice while the program uses its numeric value. The shared implementation in \texttt{program\_settings.c} keeps a selected option index for each setting and provides functions to read names, labels, option counts, and values.
+The settings system separates three things that are easy to confuse: a setting, one of its selectable options, and the value used by the program. Each program defines an array of \texttt{ProgramSettingDescriptor\_t} entries. A descriptor gives the setting a name, points to its option list, and specifies a default option index. Each option has a display label and a value for the program logic. The option index identifies the selected entry in the option list; the option value is what the simulation uses.
 
-When the controller task initializes, \texttt{ProgramSettings\_Init()} checks each descriptor and sets the selected options to their defaults. While the user edits a setting, the controller cycles through the available options as a draft. The selected value is applied only when the user confirms the edit with the controller button. Program logic then reads the configured value through \texttt{ProgramSettings\_GetValue()}. These selections are held in memory and are reset to their defaults when the firmware starts; they are not stored in non-volatile memory.
+For example, the Gripper's ``Open time'' setting displays a label such as ``5s'' but provides the integer value \texttt{5} to the program. The index of that option in the list is different from its value:
+\begin{lstlisting}[
+    language=C,
+    caption={A setting option's display label and program value},
+    label={lst:program-setting-descriptor},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+static const ProgramSettingOption_t gripper_time_options[] = {
+    {"1s", 1}, {"2s", 2}, {"5s", 5}, {"10s", 10}, {"20s", 20}
+};
+
+const ProgramSettingDescriptor_t Gripper_Settings[] = {
+    /* Other Gripper settings omitted. */
+    {"Open time", gripper_time_options, 5, 1},
+    /* Close time follows the same structure. */
+};
+\end{lstlisting}
+In this descriptor, \texttt{5} is the number of options, and \texttt{1} is the default option index: it selects ``2s'', the second entry. The associated program value is therefore \texttt{2}, not \texttt{1}. This distinction lets the menu use readable labels while the program receives the value in the form it needs, such as seconds, milliseconds, or a Boolean choice.
+
+\paragraph{Initialization and stored selections}
+During startup, the controller task calls \texttt{ProgramSettings\_Init()}. The shared settings module validates each descriptor (including its name, option list, option count, and default index) and initializes the selected-option index for every setting to its default. The current selections are stored in a RAM array indexed first by program and then by setting. They are not saved to non-volatile memory, so they return to their defaults after a restart.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Initializing each setting to its descriptor's default option},
+    label={lst:program-settings-init},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+for (uint8_t setting = 0; setting < list.count; setting++) {
+    const ProgramSettingDescriptor_t *descriptor =
+        &list.settings[setting];
+    selected_options[program][setting] = descriptor->default_option;
+}
+\end{lstlisting}
+
+\paragraph{Editing and confirming a setting}
+On a program's settings screen, the controller tracks the selected row and whether the user is editing it. For a row that represents an actual setting, pressing the controller button starts editing by copying the saved option index into \texttt{draft\_option}. Left and right then cycle through the options, wrapping at either end. The menu displays this draft for the selected row, but the saved setting remains unchanged while the user is browsing options. Pressing the button again commits the draft with \texttt{ProgramSettings\_SetOptionIndex()} and exits edit mode. On the Machine main page, some rows instead open a settings subgroup; selecting one of these rows changes the page rather than editing an option.
+
+The menu-message fields described earlier carry the selected row, draft option, and edit state so the Menu task can render the right label and highlight. When drawing a settings row, the menu uses the draft option index for the row being edited; for other rows it uses the stored option index. It passes that index to \texttt{ProgramSettings\_GetOptionLabel()} to obtain the text shown on the display. For ordinary program settings, the selected row is also the settings-array index. Machine settings are grouped: on the main page, some rows open a subgroup rather than edit a setting, and rows inside a subgroup are mapped to the corresponding entry in \texttt{Machine\_Settings}. The machine-group and row fields therefore describe the current menu position; the mapping helpers in \texttt{machine.c} resolve that position to a setting index.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Cycling a draft option and committing it},
+    label={lst:program-settings-edit},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+const uint8_t option_count =
+    ProgramSettings_GetOptionCount(program, setting);
+draft_option = (draft_option + 1) % option_count;
+
+/* When the user confirms the edit: */
+ProgramSettings_SetOptionIndex(program, setting, draft_option);
+setting_editing = 0;
+\end{lstlisting}
+
+\paragraph{Using a setting in program logic}
+After a selection is committed, the simulation reads it through \texttt{ProgramSettings\_GetValue()}. This function uses the stored option index to look up and return that option's program value. For example, the Gripper multiplies its configured open-time value by 1000 to obtain milliseconds for its movement timer:
+\begin{lstlisting}[
+    language=C,
+    caption={Using the configured open time in the Gripper program},
+    label={lst:program-settings-use},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+movement_duration_ms =
+    (uint32_t)ProgramSettings_GetValue(
+        PROGRAM_GRIPPER, GRIPPER_SETTING_OPEN_TIME) * 1000U;
+\end{lstlisting}
+
+The programs use the same shared settings interface but define different settings for their behavior. Test I/O defines eight ON/OFF settings, one for each output. Gripper defines its initial position, part presence, and opening and closing times. Machine defines settings for optional equipment, signal behavior, and cycle configuration; its settings are displayed in a main page and conditionally available subgroups. The following program subsections describe how each simulation uses these settings.
 
 \subsubsection{Test I/O}
 The Test I/O program is implemented in \texttt{test\_io.c}. It provides eight independent output settings, each with the choices OFF and ON, and its item screen displays the state of all eight PLC inputs and outputs. During \texttt{TestIo\_Init()}, the program takes an initial snapshot of the inputs, reads each output's configured value, and applies that value through \texttt{PlcIo\_WriteOutput()}.
