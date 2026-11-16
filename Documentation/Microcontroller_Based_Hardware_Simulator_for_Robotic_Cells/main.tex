@@ -706,31 +706,24 @@ The project-specific firmware is kept in \texttt{App}. Its \texttt{Inc} folder c
     \item \textbf{Simulation programs:} Keeps the machine, gripper, and I/O test logic in separate source files under \texttt{Src/programs}.
 \end{itemize}
 
-\subsubsection{Application Startup and FreeRTOS Tasks}
-The firmware starts in \texttt{main.c}. It initializes the HAL, configures the system clock, and initializes the board peripherals used by the application, including GPIO, DMA, ADC, SPI, and I2C. It then initializes the RTOS kernel, calls \texttt{MX\_FREERTOS\_Init()} to create the RTOS objects and application tasks, and starts the scheduler with \texttt{osKernelStart()}. After this call, task execution is managed by FreeRTOS rather than by the main loop.
 
-The tasks are created in \texttt{freertos.c} using CMSIS-RTOS functions. Each task is assigned a stack size and priority in its task attributes. The current priorities are:
+\subsubsection{Application Startup and FreeRTOS Tasks}
+The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialized first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialized, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
+
+The tasks and shared RTOS objects are configured in \texttt{freertos.c} using the CMSIS-RTOS API. The task priorities are set as follows:
 \begin{itemize}
     \item \textbf{ProgramRunTask:} High priority.
     \item \textbf{PlcIoTask:} Above-normal priority.
     \item \textbf{ControllerTask:} Normal priority.
     \item \textbf{MenuTask:} Low priority.
 \end{itemize}
-These settings determine the relative scheduling priority when tasks are ready to run. The tasks also use RTOS objects created during initialization, including the menu message queue and the semaphore used by the display driver.
+The stack sizes are specified in bytes in the task attributes. These priorities determine the relative scheduling order when tasks are ready to run. The 16-entry \texttt{MenuQueue} carries menu updates, while \texttt{ssd1306\_dma\_sem} is used to coordinate OLED DMA transfers.
 
-Each task entry function calls its module's initialization function once before entering its continuous loop. It then calls that module's processing function repeatedly: \texttt{Controller\_Init()} followed by \texttt{Controller\_Process()}, \texttt{Menu\_Init()} followed by \texttt{Menu\_Process()}, and \texttt{PlcIo\_Init()} followed by \texttt{PlcIo\_Process()}. The program runner follows the same pattern for the selected simulation, but it is initially suspended. When resumed, it initializes the selected program if needed, repeatedly calls that program's \texttt{Process()} function, and delays for 10\,ms between calls. The program runner is suspended again when the program is stopped.
-
-
-\subsubsection{Controller}
-The controller module connects the physical controls to the menu and program runner. It is implemented in\texttt{ controller.c}, with the functions used by other parts of the firmware declared in\texttt{ controller.h}. The controller runs as its own FreeRTOS task. During initialization, it records the current button states, initializes the program settings, starts the joystick ADC conversions using DMA, and sends the initial menu state to the display task.
-
-The joystick has two analog axes. ADC1 is configured for continuous conversion of both axes, and DMA repeatedly writes the latest 12-bit readings into a two-value buffer. The controller reads the $Y$-axis value from the first slot and the $X$-axis value from the second. Values below 500 or above 3500 are treated as a directional movement; the intermediate range prevents small electrical variations around the center from causing menu movement. After a direction is accepted, that axis is locked until the stick returns to the center range between 1500 and 2500. This means holding the joystick in one direction produces one menu step rather than repeating continuously.
-
-The direction mapping depends on the axis: low and high $Y$ readings mean up and down, while low and high $X$ readings mean left and right. The main parts of the threshold logic are shown in Listing \ref{lst:joystick-threshold}.
+Each task entry function initializes its module once and then repeatedly performs its assigned work. Listing \ref{lst:task-entry-functions} shows the menu task loop. 
 \begin{lstlisting}[
     language=C,
-    caption={Joystick threshold and axis re-arming logic},
-    label={lst:joystick-threshold},
+    caption={Application and RTOS startup sequence in main.c},
+    label={lst:application-startup},
     basicstyle=\ttfamily\small,
     numbers=left,
     numberstyle=\tiny\color{gray},
@@ -742,44 +735,497 @@ The direction mapping depends on the axis: low and high $Y$ readings mean up and
     breaklines=true,
     showstringspaces=false
 ]
-if (*axis_locked) {
-    if (value > JOYSTICK_CENTER_LOW && value < JOYSTICK_CENTER_HIGH) {
-        *axis_locked = 0;
-    }
-    return JOYSTICK_NONE;
-}
+int main(void)
+{
+    HAL_Init();
+    SystemClock_Config();
 
-if (value < JOYSTICK_LOW_THRESHOLD) {
-    *axis_locked = 1;
-    return low_direction;
-}
-if (value > JOYSTICK_HIGH_THRESHOLD) {
-    *axis_locked = 1;
-    return high_direction;
+    MX_GPIO_Init();
+    MX_DMA_Init();
+    MX_USART3_UART_Init();
+    MX_USB_OTG_FS_PCD_Init();
+    MX_ADC1_Init();
+    MX_SPI1_Init();
+    MX_I2C1_Init();
+    MX_TIM10_Init();
+
+    osKernelInitialize();
+    MX_FREERTOS_Init();
+    osKernelStart();
+
+    while (1)
+    {
+    }
 }
 \end{lstlisting}
 
-Button handling is split between the interrupt callback and the controller task. The GPIO interrupt callback records the time of an edge for the thumbstick button and the emergency button, but does not perform menu work inside the interrupt. The controller task checks the pins after they have remained stable for 30\,ms. A debounced press of the thumbstick button creates a click event, which the task takes atomically before processing it. The four additional panel buttons are sampled and debounced in the task as well; their states, along with the thumbstick and emergency button states, are reflected by the board LEDs. This keeps button bounce from generating repeated actions while leaving the longer menu and program operations in task context.
 
-Whenever a control changes the selected screen, item, or setting, the controller packs the current view state and sends it to the menu task through a message queue. The controller does not draw directly to the OLED. This keeps display access in the menu task and lets the controller return to input processing without waiting for a screen update. Program start and stop requests are similarly passed through the program-run interface, so the controller handles navigation while the program task handles simulation execution.
+\begin{lstlisting}[
+    language=C,
+    caption={Example of the initialization and processing loop for the menu task},
+    label={lst:task-entry-functions},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void StartMenuTask(void *argument)
+{
+    Menu_Init();
+    for (;;) {
+        Menu_Process();
+    }
+}
+\end{lstlisting}
 
+The program runner is an exception to this pattern because it suspends itself at startup, as shown in Listing \ref{lst:program-run-task-suspend}. A controller request resumes it when a simulation is started.
+\begin{lstlisting}[
+    language=C,
+    caption={Initial self-suspension in StartProgramRunTask},
+    label={lst:program-run-task-suspend},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void StartProgramRunTask(void *argument)
+{
+    if (osThreadSuspend(osThreadGetId()) != osOK) {
+        Error_Handler();
+    }
+\end{lstlisting}
+
+\subsubsection{Controller}
+The controller is implemented in \texttt{controller.c}, with its public functions declared in \texttt{controller.h}. It translates joystick and button input into menu navigation, setting changes, and requests to start or stop a simulation. At task startup, the LED and button modules are initialized before \texttt{Controller\_Init()}; the task then repeatedly processes button, LED, and controller input.
+
+\paragraph{Initialization}
+\texttt{Controller\_Init()} initializes the shared program settings, starts continuous ADC sampling of the joystick axes using DMA, and sends the initial menu state. The ADC DMA buffer is arranged with the $Y$-axis reading in slot 0 and the $X$-axis reading in slot 1.
+\begin{lstlisting}[
+    language=C,
+    caption={Controller initialization},
+    label={lst:controller-init},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void Controller_Init(void)
+{
+    ProgramSettings_Init();
+    HAL_ADC_Start_DMA(&hadc1, (uint32_t *)adc_buffer, 2);
+    Controller_SendMenuUpdate();
+}
+\end{lstlisting}
+
+\paragraph{Input processing}
+\texttt{Controller\_Process()} runs once per controller-task iteration. It reads the latest ADC values and takes any pending controller-button press, then converts the joystick readings into vertical and horizontal directions. Readings below 500 or above 3500 produce a direction; after each movement, that axis must return to the center range (1500--2500) before another movement is accepted. The button module handles button debouncing and event collection separately, keeping input handling in the task rather than performing menu operations in an interrupt.
+
+The controller applies vertical movement, horizontal movement, and a button click in sequence. Each input handler reports whether it changed the view or setting. If any handler reports a change, the controller sends one menu update after processing all inputs, then waits 10\,ms before the next iteration:
+\begin{lstlisting}[
+    language=C,
+    caption={Controller input-processing loop},
+    label={lst:controller-process},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void Controller_Process(void)
+{
+    const uint32_t raw_y = adc_buffer[0];
+    const uint32_t raw_x = adc_buffer[1];
+    const uint8_t controller_pressed = Button_TakeControllerPress();
+    const JoystickDirection_t vertical_direction =
+        Controller_ReadAxisDirection(raw_y, &y_axis_locked,
+                                     JOYSTICK_UP, JOYSTICK_DOWN);
+    const JoystickDirection_t horizontal_direction =
+        Controller_ReadAxisDirection(raw_x, &x_axis_locked,
+                                     JOYSTICK_LEFT, JOYSTICK_RIGHT);
+    uint8_t update_needed = 0;
+
+    if (Controller_HandleVerticalInput(vertical_direction)) {
+        update_needed = 1;
+    }
+    if (Controller_HandleHorizontalInput(horizontal_direction)) {
+        update_needed = 1;
+    }
+    if (controller_pressed != 0U && Controller_HandleButtonClick()) {
+        update_needed = 1;
+    }
+
+    if (update_needed) {
+        Controller_SendMenuUpdate();
+    }
+    osDelay(CONTROLLER_PROCESS_INTERVAL_MS);
+}
+\end{lstlisting}
+
+
+\paragraph{Sending updates to the menu}
+The controller owns the active screen, selected program, setting row, and edit state. It passes this state to \texttt{Menu\_SendUpdate()}, which packs it into a 32-bit message and places the message on \texttt{MenuQueue}. The queue is non-blocking for normal view updates, so the controller does not wait for the OLED to be drawn. The menu task receives the message and handles rendering, as described in the Menu subsection.
+\begin{lstlisting}[
+    language=C,
+    caption={Passing the current view state to the menu task},
+    label={lst:controller-menu-update},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
+                     uint8_t editing, uint8_t draft_option,
+                     MachineSettingsGroup_t machine_group)
+{
+    uint32_t view_state = (uint32_t)(item & 0x03)
+                        | ((uint32_t)selected_setting << 2)
+                        | ((uint32_t)draft_option << 10)
+                        | ((uint32_t)(editing & 0x01) << 18)
+                        | ((uint32_t)machine_group << 19);
+    uint32_t msg = ((uint32_t)screen << 24) | view_state;
+    osMessageQueuePut(MenuQueueHandle, &msg, 0, 0);
+}
+\end{lstlisting}
+
+\begin{center}
+\small
+\textbf{Bit layout of the 32-bit menu message}
+
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|*{32}{c|}}
+\hline
+\multicolumn{8}{|c|}{31--24} &
+\multicolumn{2}{c|}{23--22} &
+\multicolumn{3}{c|}{21--19} &
+\multicolumn{1}{c|}{18} &
+\multicolumn{8}{c|}{17--10} &
+\multicolumn{8}{c|}{9--2} &
+\multicolumn{2}{c|}{1--0} \\
+\hline
+\multicolumn{8}{|c|}{Screen} &
+\multicolumn{2}{c|}{Reserved} &
+\multicolumn{20}{c|}{Settings} &
+\multicolumn{2}{c|}{Program} \\
+\hline
+
+\end{tabular}
+\end{center}
+
+The fields in the message provide the menu task with the information needed to display the current view:
+\begin{itemize}
+    \item \textbf{Screen (bits 31--24):} Selects the program list, settings, or program item screen.
+    \item \textbf{Reserved (bits 23--22):} Unused and left clear when the message is created.
+    \item \textbf{Settings (bits 21--2):} Carries the machine settings group, edit state, draft option, and selected setting row. These fields are described in detail in the Menu subsection.
+    \item \textbf{Program ID (bits 1--0):} Identifies the selected program: Machine, Gripper, or Test I/O.
+\end{itemize}
+
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{clp{8cm}}
+        \toprule
+        Value & Screen ID & Meaning \\
+        \midrule
+        0 & \texttt{MENU\_SCREEN\_MENU} & Program-selection screen. \\
+        1 & \texttt{MENU\_SCREEN\_SETTINGS} & Settings screen for the selected program. \\
+        2 & \texttt{MENU\_SCREEN\_ITEM} & Status screen for the selected program. \\
+        3--254 & -- & Undefined screen IDs; the default branch calls \texttt{Error\_Handler()}. \\
+        255 & \texttt{MENU\_REFRESH\_SCREEN} & Redraw the current screen without replacing the saved view state. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Values encoded in bits 31--24 of a menu message}
+    \label{tab:menu-screen-ids}
+\end{table}
+The \texttt{MENU\_REFRESH\_SCREEN} is used by the active program running to redraw the screen. This is useful for updating different settings received from the PLC IO. For example when an input changes from ON to OFF then we want to redraw the screen with the new updates. This is explained further in section \ref{imp_plc_io}.
+\begin{table}[htbp]
+    \centering
+    \begin{tabular}{cp{8cm}}
+        \toprule
+        Value & Program \\
+        \midrule
+        0 & Machine \\
+        1 & Gripper \\
+        2 & Test I/O \\
+        3 & Undefined; there is no program with this ID. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Program IDs encoded in bits 1--0}
+    \label{tab:menu-program-ids}
+\end{table}
+
+\newpage
 \subsubsection{Menu}
-The menu is implemented in \texttt{menu.c}, with its public functions declared in \texttt{menu.h}. The Menu task calls \texttt{Menu\_Init()} once to initialize the SSD1306 display, then repeatedly calls \texttt{Menu\_Process()}. The current screen, selected program, and settings cursor are stored as static state inside the processing function, so the display task owns the view being rendered.
+The menu is implemented in \texttt{menu.c}, with its public functions declared in \texttt{menu.h}. It receives view-state messages from the controller through the FreeRTOS \texttt{MenuQueue}. As shown in the bit layout at the end of the Controller subsection, the message carries the active screen, selected program, setting index, draft option, edit state, and machine settings group.
 
-The controller sends view updates through the FreeRTOS \texttt{MenuQueue}. Each message is a 32-bit value: the upper eight bits identify the screen, and the remaining bits hold the selected item, setting, draft option, edit state, and machine settings group. \texttt{Menu\_Process()} waits for a message, unpacks those fields, and calls the draw function for the active screen. A separate redraw message keeps the current selection unchanged while asking the menu to refresh. The queue is created with 16 entries in \texttt{freertos.c}; normal view updates are sent without waiting if the queue is full.
+The same queue also carries redraw requests from the active simulation program. These requests use the reserved screen value \texttt{MENU\_REFRESH\_SCREEN} and tell the menu to redraw without changing the saved navigation state. The redraw path is described further in Section \ref{imp_plc_io}.
 
-The program-selection screen displays the selected item together with its previous and next items. The item names and icons are held in arrays, with the index corresponding to the program ID. Settings screens read setting names and option labels from the shared program-settings interface. The machine uses a separate grouped settings renderer, while the other programs use a common list renderer. Program item screens are selected through a table of drawing functions. These draw routines obtain live status through the relevant program getters, then write text and graphics into the SSD1306 frame buffer.
+\paragraph{Unpacking the screen field}
+\texttt{Menu\_Process()} extracts bits 31--24 by shifting the message right by 24 bits and converting the result to \texttt{uint8\_t}. This field is eight bits wide and stores a numeric screen ID; its bits are not independent flags. The remaining fields are extracted from the lower 24 bits using shifts and masks, as shown in the bit layout in the Controller subsection.
 
-Once a frame is prepared, the menu updates the display using DMA. It waits for any previous transfer to finish before drawing a new frame, and the shared flush function reports a failed DMA update through the firmware error handler. While the machine item screen is active and the machine is running, \texttt{Menu\_Process()} also redraws it periodically after a queue timeout so that its status and animation remain current.
+\begin{lstlisting}[
+    language=C,
+    caption={Extracting the screen ID from a menu message},
+    label={lst:menu-screen-unpack},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+uint8_t screen = (uint8_t)(msg >> 24);
+\end{lstlisting}
+
+\paragraph{Interpreting the settings fields}
+Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies eight bit positions. Eight bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
+
+\begin{center}
+\small
+\textbf{Bit layout of the settings field (bits 21--2)}
+
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{|*{20}{c|}}
+\hline
+\multicolumn{3}{|c|}{21--19} &
+\multicolumn{1}{c|}{18} &
+\multicolumn{8}{c|}{17--10} &
+\multicolumn{8}{c|}{9--2} \\
+\hline
+\multicolumn{3}{|c|}{Machine sub groups} &
+\multicolumn{1}{c|}{Edit} &
+\multicolumn{8}{c|}{Draft option index} &
+\multicolumn{8}{c|}{Setting-row index} \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{clp{7cm}}
+        \toprule
+        Value & Group & Meaning \\
+        \midrule
+        0 & Main & Main machine-settings page. \\
+        1 & Door & Settings for the machine door. \\
+        2 & Workholding & Settings for the workholding. \\
+        3 & Programs & Program and cycle settings. \\
+        4 & Signals & Input and output signal settings. \\
+        5--7 & Undefined \\
+        \bottomrule
+    \end{tabular}
+    \caption{Values encoded in bits 21--19 for the machine sub settings group}
+    \label{tab:menu-machine-groups}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{cp{8cm}}
+        \toprule
+        Value & Meaning \\
+        \midrule
+        0 & Not editing a setting; show its saved option. \\
+        1 & Editing a setting; show the draft option. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Values encoded in bit 18 for the edit state}
+    \label{tab:menu-edit-state}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{cp{8cm}}
+        \toprule
+        Value & Meaning \\
+        \midrule
+        0 & The first option defined for the selected setting. \\
+        1 & The second option defined for the selected setting. \\
+        2 and above & The option at that zero-based index, if defined for the setting. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Values encoded in bits 17--10 for the draft option}
+    \label{tab:menu-draft-option}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{cp{8cm}}
+        \toprule
+        Value & Meaning \\
+        \midrule
+        0 & The first row in the current settings page. \\
+        1 and above & The row at that zero-based index, if present on the current page; machine overview rows can open a settings group. \\
+        \bottomrule
+    \end{tabular}
+    \caption{Values encoded in bits 9--2 for the selected setting row}
+    \label{tab:menu-setting-index}
+\end{table}
+
+\paragraph{Initialization}
+The Menu task calls \texttt{Menu\_Init()} once before its processing loop. This initializes the SSD1306 display driver. The view state is kept inside \texttt{Menu\_Process()} so the menu task retains the last selected screen and item between messages.
+\begin{lstlisting}[
+    language=C,
+    caption={Menu display initialization},
+    label={lst:menu-init},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void Menu_Init(void)
+{
+    ssd1306_Init();
+}
+\end{lstlisting}
+
+\paragraph{Processing and drawing}
+After updating its saved view state, the menu dispatches to the drawing function for the selected screen. The program list uses the selected program ID, the settings screen uses the selected program and its setting state, and the item screen displays the selected program's live status. The machine item screen contains an animation so if the queue times out while the machine item screen is active and the machine is running, the menu redraws that screen. Other screens remain idle until another message arrives.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Screen dispatch and timeout handling in Menu\_Process()},
+    label={lst:menu-process-dispatch},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+if (queue_status == osOK) {
+    switch (current_screen) {
+        case MENU_SCREEN_MENU:
+            Menu_DrawProgramsScreen(current_item);
+            break;
+        case MENU_SCREEN_SETTINGS:
+            if (current_item >= 0 && current_item < NUM_ITEMS) {
+                Menu_DrawProgramSettingsScreen(
+                    (ProgramId_t)current_item, current_setting,
+                    current_editing, current_draft_option,
+                    current_machine_group);
+            }
+            break;
+        case MENU_SCREEN_ITEM:
+            Menu_DrawItemScreen(current_item);
+            break;
+        default:
+            Error_Handler();
+            break;
+    }
+} else if (queue_status == osErrorTimeout &&
+    current_screen == MENU_SCREEN_ITEM &&
+    current_item == PROGRAM_MACHINE && Machine_IsRunning()) {
+    Menu_DrawItemScreen(current_item);
+}
+\end{lstlisting}
+
+The drawing functions build each screen in the SSD1306 frame buffer. Before reusing the buffer, they wait for any active DMA transfer to finish. Once a frame is ready, \texttt{Menu\_FlushScreenDMA()} starts the update and calls the firmware error handler if the transfer cannot be started. The program-selection screen shows the selected program and its neighboring items. Settings screens obtain labels and options from the shared settings interfaces; the machine settings renderer also uses the selected settings group. Program item screens are selected through a table of drawing functions and read current status through the corresponding program getters.
+
+
 
 \subsubsection{PLC I/O}
-The PLC I/O module is implemented in \texttt{plc\_io.c}, with its public interface in \texttt{plc\_io.h}. The FreeRTOS PLC I/O task calls \texttt{PlcIo\_Init()} once and then repeatedly calls \texttt{PlcIo\_Process()}. Initialization creates a mutex for shared I/O state, sets the output-enable pin high, and leaves both SPI chip-select pins high until a transfer is started.
+\label{imp_plc_io}
+The PLC I/O module, implemented in \texttt{plc\_io.c}, provides the connection between the simulation programs and the X-NUCLEO-PLC01A1 board. The menu displays program status, but it does not read the PLC signals itself. Instead, the active program reads inputs and updates outputs through the PLC I/O interface. The module handles the SPI transfers, while programs use the simpler \texttt{PlcIo\_ReadInput()} and \texttt{PlcIo\_WriteOutput()} functions.
 
-The module stores the eight output requests and the latest eight input states in separate byte registers. Other firmware modules use \texttt{PlcIo\_WriteOutput()} and \texttt{PlcIo\_ReadInput()} rather than accessing the SPI hardware directly. Channel numbers are one-based; values outside the range 1--8 are ignored for output writes and return inactive for input reads. For a valid output request, the function sets or clears the corresponding bit in the output register. Both the register accessors and the task's register reads and writes take the mutex, so they cannot modify or read a partially updated byte.
+\paragraph{Initialization}
+The PLC I/O task calls \texttt{PlcIo\_Init()} once before entering its processing loop. Initialization creates a mutex to protect the shared input and output registers, enables the PLC output drivers, and leaves both SPI chip-select lines inactive. The task entry point then calls \texttt{PlcIo\_Process()} continuously:
+\begin{lstlisting}[
+    language=C,
+    caption={PLC I/O task initialization and loop},
+    label={lst:plcio-task},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+void StartPlcIoTask(void *argument)
+{
+    PlcIo_Init();
+    for (;;) {
+        PlcIo_Process();
+    }
+}
+\end{lstlisting}
 
-Each processing cycle first reads the input device. The task asserts CS1, performs a one-byte blocking SPI transmit/receive, and, if the transfer succeeds, copies the received byte into the shared input register. It then deasserts CS1. If this transfer fails, the previous input register value is retained. The task next takes a protected copy of the output register, asserts CS2, and builds the output device's two-byte SPI packet. The first byte contains the eight requested output states; the second contains parity bits calculated from those states. The packet is sent with another blocking transmit/receive, after which CS2 is deasserted. An output-transfer error is printed to the console. Finally, the task delays for 20\,ms before starting its next processing cycle.
+\paragraph{Cyclic input and output processing}
+The module maintains one byte for the 8 requested output states and one byte for the latest sampled input states. In each \texttt{PlcIo\_Process()} cycle, it first selects the input device using CS1 and performs a one-byte SPI transfer. When the transfer succeeds, the received byte replaces the shared input register; if it fails, the previous sampled values remain available. The module then copies the output register while holding the mutex, selects the output device using CS2, and sends a two-byte packet. The first byte contains the eight output states, and the second contains the parity bits required by the output driver. CS1 and CS2 are kept separate so the input and output devices can be selected independently. The task delays for 20\,ms before starting the next cycle.
 
-This module therefore keeps the simulation programs independent of the PLC shield's SPI protocol: program code requests channel changes or reads the latest sampled input state, while the PLC I/O task handles the cyclic transfers and translates between the shared channel registers and the device packet format.
+
+\paragraph{Program access to the I/O channels}
+Programs do not access the SPI peripheral or the shared registers directly. They use the public functions in \texttt{plc\_io.h}. Channel numbers are one-based, from 1 to 8. \texttt{PlcIo\_ReadInput()} returns the most recently sampled state of an input, while an invalid input channel returns inactive. \texttt{PlcIo\_WriteOutput()} sets or clears the requested output bit (1 for ON, 0 for OFF); an invalid output channel is ignored. The PLC I/O task sends the requested state to the physical output during its next processing cycle. The mutex protects register access when the program-runner and PLC I/O tasks access the data concurrently.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Reading an input and requesting an output state},
+    label={lst:plcio-api},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+uint8_t input_active = PlcIo_ReadInput(input_channel);
+PlcIo_WriteOutput(output_channel, output_active);
+\end{lstlisting}
+
+For example, the Test I/O program reads all eight input channels and compares each sample with its previous value. It also checks whether the configured output states have changed and writes updated states to the PLC I/O module. This lets the program display the live inputs and outputs without implementing SPI communication itself.
+
+\paragraph{Updating the menu after I/O changes}
+The PLC I/O task does not send a menu message when an input changes. It only updates the shared input register. The active program detects whether the changed input affects its status display and, when needed, calls \texttt{Menu\_RequestRedraw()}. This sends the special redraw message through the same \texttt{MenuQueue} used by controller view updates, as described in the Menu subsection. The menu keeps the current screen and selection, redraws the active program screen, and reads the latest status from the program.
 
 
 
