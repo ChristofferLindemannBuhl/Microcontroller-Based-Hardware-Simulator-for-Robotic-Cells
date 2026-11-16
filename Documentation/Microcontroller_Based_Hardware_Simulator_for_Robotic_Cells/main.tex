@@ -464,6 +464,26 @@ Inter-task communication is established using queues and messaging. For instance
 
 
 \subsubsection{Software structure}
+Each of the tasks in the previous section \ref{design_programStructure} will be designed in its seperate source and header files to keep everything apart. Each of the tasks \emph{MenuTask}, \emph{ControllerTask} and \emph{PlcIoTask} has its own seperate source and header files. As depicted in figure \ref{fig:files_and_functions} each of these depends on lower level functionality. 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/files_and_functions.jpg}
+\caption{High-Level System Architecture}
+\label{fig:files_and_functions}
+\end{figure}
+
+\emph{Menu.c} relies on the imported ssd1306 driver that features the neceassary low level tools to use the connected Oled display using i2c. The \emph{ControllerTask} consists of 3 different files: 
+\begin{itemize}
+    \item \textbf{controller.c}: This handles the controller thumbstick and uses ADC. 
+    \item \textbf{button.c}: This handles all the connected buttons and uses the GPIO.
+    \item \textbf{led.c}: This handles the emergency LED and uses PWM.
+\end{itemize}
+These are all used in the \emph{ControllerTask} but are seperated into seperate files to make the code modular. \emph{plc\_io.c} handles the communication with the X-NUCLEO-PLC01A1 shield.
+
+Each file has a minimum of an Init and process function. The init initialises everything needed the first time the task is run and the process continously runs during execution of the given task. Each seperate file also consists of other functions that help make the code more readable. This will be discussed in more detail in the implementation part \ref{implementation}
+
+\subsubsection{Software structure}
 The firmware is divided into modules according to their responsibilities. This keeps the user interface, physical controls, industrial I/O, and simulation logic separate, while allowing them to work together through defined interfaces. Figure \ref{fig:files_and_functions} shows the main application modules and the lower-level functionality they use.
 
 \begin{figure}[H]
@@ -482,18 +502,18 @@ The firmware is divided into modules according to their responsibilities. This k
 
 These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The simulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behavior to be changed without duplicating the low-level communication with the shield.
 
-The available simulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no simulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one simulation program controls the shared PLC I/O at a time.
-
-Each simulation follows a common initialization and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
-
-Figure \ref{fig:program_runner_lifecycle} summarizes this sequence, including how the selected program identifier determines which initialization and processing functions are called. The following section describes the behavior and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
-
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\linewidth,height=0.75\textheight,keepaspectratio]{diagrams/program_runner_lifecycle.jpg}
+\includegraphics[width=0.95\linewidth,height=0.75\textheight,keepaspectratio]{diagrams/program_runner_lifecycle.png}
 \caption{Program selection and execution lifecycle in \emph{ProgramRunnerTask}}
 \label{fig:program_runner_lifecycle}
 \end{figure}
+
+As seen in figure \ref{fig:program_runner_lifecycle} the available simulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no simulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one simulation program controls the shared PLC I/O at a time.
+
+Each simulation follows a common initialization and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
+
+The following section describes the behavior and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
 
 \subsubsection{{Simulation programs}}
 The software will have 3 simulation programs that can test different functionalitis on the robot. Before simulation an advanced robot sequence program it is useful to quickly establish that every connection from the robot to our simulator device works and both ends can receive and send inputs/outputs.
@@ -610,7 +630,7 @@ For a demonstration of this cycle refer to appendix x.
 
 \subsection{Hardware Schematic and Connections}
 \label{subsec: Hardware Schematic and Connections}
-Bringing together the individual subsystems into a cohesive hardware architecture requires careful consideration of power distribution, communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the RiACT industrial robot, the power conversion stage, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
+Bringing together the individual subsystems into a hardware architecture requires consideration of communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the RiACT industrial robot, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
 
 \begin{figure}[H]
 \centering
@@ -618,7 +638,7 @@ Bringing together the individual subsystems into a cohesive hardware architectur
 \caption{Complete system schematic and wiring overview}
 \label{fig:Full_Schematic}
 \end{figure}
-In the middle is the STM32 miocrocontroller. Everything is connected to this. To the right side we have the Oled display that is connected with 4 pins. VDD and GND powers the oled display and it runs on 3.3V. For communication, the oled display uses the I2C communication protocol. This requires SCL and SDA.SCL is ... and SDA is.... Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the oled display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage are connected to PC0 and PA3 which is set up as ADC. This means they take the analog voltage and converts it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. There is an emergency button that is a switch meaning when the button is clicked it will physically stay clicked until twisted. The 4 buttons are regular push buttons that will unclick when the user is no longer holding it down. All these are connected to ground and a GPIO pin. The GPIO's are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
+In the middle is the STM32 miocrocontroller. Everything is connected to this. To the right side we have the Oled display that is connected with 4 pins. VDD and GND powers the oled display and it runs on 3.3V. For communication, the oled display uses the I2C communication protocol. This requires SCL and SDA. SCL is the Serial Clock line (used to synchronize the data transfer between the microcontroller and the display) and SDA is the Serial Data line (used to actually transmit the data back and forth). Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the oled display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage are connected to PC0 and PA3 which is set up as ADC. This means they take the analog voltage and converts it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. There is an emergency button that will act as a switch meaning when the button is clicked it will stay ON until pressed again. The 4 buttons are regular push buttons that will unclick when the user is no longer holding it down. All these are connected to ground and a GPIO pin. The GPIO's are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
 
 \begin{figure}[H]
 \centering
@@ -627,7 +647,7 @@ In the middle is the STM32 miocrocontroller. Everything is connected to this. To
 \label{fig:PLC SPI connection}
 \end{figure}
 
-The main star of the show is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. The communication with the plc board happens through the spi communication protocol. Therefore we need the 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
+The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. The communication with the plc board happens through the spi communication protocol. Therefore we need the 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
 
 These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
 
@@ -636,11 +656,31 @@ The PLC board is responsible for connecting to the robot controller from RIACT. 
 
 
 \subsection{Firmware Development and Modular Software Structure}
-STM32CubeMX was used to configure the STM32 peripherals and generate the initial board-support code. The generated code initializes the peripherals through ST's Hardware Abstraction Layer (HAL), while the application modules and simulation programs are implemented separately under \texttt{App}. This keeps the hardware initialization and vendor support code in \texttt{Core} and \texttt{Drivers}, apart from the project-specific firmware described in the following subsections.
+This section describes the firmware tools, code organization, and application modules. The STM32CubeMX generated hardware support is kept separate from the project-specific firmware: initialization and vendor support code reside in \texttt{Core} and \texttt{Drivers}, while application modules and simulation programs are implemented under \texttt{App}.
+
+\subsubsection{Development Tools}
+The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is used to configure the STM32 peripherals and generate the initialization code. STMicroelectronics describes STM32CubeMX as ``a graphical tool that simplifies the configuration of STM32 products, and generates the corresponding initialization code through a guided step-by-step process.''\cite{stmicroelectronics_stm32cubemx}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\linewidth]{diagrams/cubemx/cubemx_mcu.jpg}
+\caption{Overview of connections}
+\label{fig:cubemx_mcu}
+
+\centering
+\includegraphics[width=1\linewidth]{diagrams/cubemx/cubemx_gpio.jpg}
+\caption{Graphical Interface for modifying GPIO's}
+\label{fig:cubemx_gpio}
+\end{figure}
+
+Figures \ref{fig:cubemx_mcu} and \ref{fig:cubemx_gpio} show the STM32CubeMX configuration interface. Figure \ref{fig:cubemx_mcu} provides an overview of the configured peripherals and their connections, while Figure \ref{fig:cubemx_gpio} shows the GPIO configuration. GPIO pins can also be assigned names in STM32CubeMX, making them easier to reference in the application code. Once the configuration is complete, STM32CubeMX generates the required code, which is then imported into the project and opened in Visual Studio Code.
+
+\bigskip
 
 \subsubsection{Code Structure}
 The code is split into folders so that the generated hardware support stays separate from the application logic. This makes it easier to find the code we need to change without mixing it with the lower-level libraries.
-\newpage
+
+\bigskip
 \dirtree{%
 .1 Microcontroller-Based-Hardware-Simulator-for-Robotic-Cells/.
 .2 App/\DTcomment{Application code}.
@@ -653,7 +693,6 @@ The code is split into folders so that the generated hardware support stays sepa
 .2 cmake/\DTcomment{Build configuration}.
 .2 CMakeLists.txt.
 }
-
 \bigskip
 
 The \texttt{Core} folder contains the startup code and peripheral configuration generated by STM32CubeMX. The \texttt{Drivers} folder contains the STM32 Hardware Abstraction Layer (HAL), the CMSIS device support, and the SSD1306 display driver. FreeRTOS is kept under \texttt{Middlewares}. These folders provide the basic platform that the application uses to communicate with the board's peripherals and run its tasks.
