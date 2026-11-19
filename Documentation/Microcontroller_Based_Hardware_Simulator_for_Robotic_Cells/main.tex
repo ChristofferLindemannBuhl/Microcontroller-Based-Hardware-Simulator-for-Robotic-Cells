@@ -32,7 +32,7 @@
 \hrule
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.3\linewidth]{DTU.png}
+\includegraphics[width=0.2\linewidth]{DTU.png}
 \end{figure}
 \hrule
 \vspace{.25cm}
@@ -51,9 +51,9 @@
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.4\linewidth]{box.jpeg}
+\includegraphics[width=0.4\linewidth]{diagrams/test/IMG_6859.JPG}
 \end{figure}
-This is a placeholder for a photo of the real thing
+
 
 
 \newpage
@@ -1576,7 +1576,13 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{How it was tested:} A blinky example was flashed to the STM32. Buttons and LEDs were tested on the breadboard, the OLED was tested by displaying text over I\textsuperscript{2}C, the thumbstick was checked for menu input, and the PLC shield's built-in LEDs were observed while output states were commanded.
 \newline
-\textbf{Result:} Each component was individually brought up and its basic function checked before the components were combined. The subsequent integrated I/O test is recorded as TC-01.
+\textbf{Result:} Each component was individually brought up and its basic function checked before the components were combined. Figure \ref{fig:test-peripheral-bringup} shows the breadboard setup used during this stage. The subsequent integrated I/O test is recorded as TC-01.
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.32\textheight,keepaspectratio]{diagrams/test/IMG_6834.JPEG}
+    \caption{Breadboard setup used during peripheral bring-up}
+    \label{fig:test-peripheral-bringup}
+\end{figure}
 
 \subsubsection{TC-01: PLC I/O channels}
 \label{test-tc01}
@@ -1584,7 +1590,13 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24\,V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: simulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the simulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
 \newline
-\textbf{Result:} All eight outputs and inputs responded as expected, and the selected channels did not affect one another. The test passed both on the breadboard and after final assembly.
+\textbf{Result:} All eight outputs and inputs responded as expected, and the selected channels did not affect one another. The test passed both on the breadboard and after final assembly. Figure \ref{fig:test-io-setup} shows the breadboard device connected to the robot controller during I/O testing.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\linewidth]{diagrams/test/IMG_6841.JPEG}
+    \caption{Breadboard device connected to the robot controller during I/O testing}
+    \label{fig:test-io-setup}
+\end{figure}
 
 \subsubsection{TC-02: Gripper and Machine cycles}
 \label{test-tc02}
@@ -1592,7 +1604,13 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{How it was tested:} Short cycles were run with the robot controller and Riflex. Initial tests revealed display issues and behavior that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
 \newline
-\textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device.
+\textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device. Figure \ref{fig:test-assembled-device} shows the simulator connected for robot-controller testing.
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.36\textheight,keepaspectratio]{diagrams/test/IMG_6863.JPEG}
+    \caption{Assembled simulator connected for robot-controller testing}
+    \label{fig:test-assembled-device}
+\end{figure}
 
 \subsubsection{TC-03: Program selection and output handover}
 \label{test-tc03}
@@ -1624,7 +1642,13 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{How it was tested:} The company supervisor inspected the assembled enclosure. No durability or destructive mechanical testing was performed, to avoid damaging the prototype.
 \newline
-\textbf{Result:} The supervisor considered the enclosure closed and suitable for laboratory use. Mechanical durability was not assessed.
+\textbf{Result:} The supervisor considered the enclosure closed and suitable for laboratory use. Figure \ref{fig:test-enclosure} shows the assembled enclosure, controls, and menu display. Mechanical durability was not assessed.
+\begin{figure}[H]
+    \centering
+    \includegraphics[height=0.36\textheight,keepaspectratio]{diagrams/test/IMG_6859.JPG}
+    \caption{Assembled enclosure with controls and menu display}
+    \label{fig:test-enclosure}
+\end{figure}
 
 \subsubsection{TC-07: Code handover and extension documentation}
 \label{test-tc07}
