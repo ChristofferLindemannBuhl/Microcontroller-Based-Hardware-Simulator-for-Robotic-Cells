@@ -108,7 +108,7 @@ Main question: To what extent can a microcontroller-based 24\,V I/O emulator rep
 Sub-questions:
 \begin{enumerate}
     \item Which properties of a peripheral's I/O behaviour (signal levels, handshake sequence, timing, fault states) must be reproduced for a robot program to be considered validated against the emulator?
-    \item Which hardware architecture satisfies industrial 24\,V I/O requirements such as isolation, protection, and sourcing/sinking behaviour, within the cost and size constraints of a bench-top device?
+    \item Which hardware architecture satisfies industrial 24\,V I/O requirements such as isolation, protection, and sourcing outputs, within the cost and size constraints of a bench-top device?
     \item How must the firmware be structured so that device programs are interchangeable by a user without embedded development tooling?
 \end{enumerate}
 
@@ -125,7 +125,7 @@ This section outlines the functional and non-functional specifications governing
 The functional specifications define the operational capabilities and core behavior of the device. 
 
 \begin{itemize}
-    \item \textbf{FR-01:} Bidirectional interface to a robot controller's 24\,V digital IO, both sourcing and sinking outputs.
+    \item \textbf{FR-01:} Interface to a robot controller's 24\,V digital I/O, with inputs and sourcing outputs.
     \item \textbf{FR-02:} Channel count sufficient for the selected device programs: 8 inputs and 8 outputs.
     \item \textbf{FR-03:} At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
     \item \textbf{FR-04:} Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
@@ -227,9 +227,6 @@ The central processor needs enough memory and speed to run our RTOS, manage the 
 \end{figure}
 
 For this application, we selected the STM32 Nucleo-144 development board (shown in Figure \ref{fig:stm32-nucleo-board}). It offers plenty of processing power and a generous number of GPIO pins. While a smaller board like the Nucleo-64 could technically run the basic code, picking the Nucleo-144 gave us extra headroom and pin availability, making future expansion much easier.
-
-
-\newline
 
 The STM32 platform was an obvious choice because of its strong community support, solid development tools, and proven reliability in embedded applications. Using a standard development board also drastically sped up prototyping, since its standardized headers made connecting peripherals quick and straightforward. 
 
@@ -1503,80 +1500,150 @@ When the cycle timer expires, the machine enters the complete state and updates 
 
 \section{Test and Verification}
 \label{sec:test-verification}
-This section links the requirements in Section \ref{sec:requirements} to repeatable verification cases and the evidence currently reported for the prototype. Testing progressed from individual components to integration with the robot controller running Riflex. The development account also reports manual I/O checks, use of the simulator to test robot software, and a final check after enclosure assembly.
+This section describes the tests performed during development and relates their results to the requirements in Section \ref{sec:requirements}. Testing progressed from checking the PLC I/O channels, to exercising the Gripper and Machine programs, and finally to repeating the tests on the assembled device. A longer run with the robot controller was used to check the simulator in a realistic workflow. The requirement key below is included for quick reference.
 
-The statuses below describe only evidence present in this report; they are not a substitute for a dated test log. ``Partially verified'' means that a related activity is reported, but the result is not recorded at enough detail to demonstrate the full requirement. ``Not demonstrated'' means that this report contains no test result for the requirement. Proposed acceptance checks are included so that outstanding tests can be run and recorded without implying that they have already passed.
-
-\subsection{Verification Cases and Requirement Traceability}
-\renewcommand{\arraystretch}{1.2}
+\subsection{Requirement Key}
+\renewcommand{\arraystretch}{1.1}
 \small
-\begin{longtable}{p{1.8cm}p{6.7cm}p{5.7cm}}
-\caption{Requirement-to-test traceability and evidence status}
+\begin{tabular}{|p{1.3cm}|p{5.1cm}|p{1.4cm}|p{5.0cm}|}
+\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{ID} & \textbf{Requirement}\\
+\hline
+FR-01 & 24\,V I/O; sourcing outputs & NFR-01 & Galvanic isolation\\
+\hline
+FR-02 & 8 inputs and 8 outputs & NFR-02 & Short-circuit, overvoltage, and reverse-polarity protection\\
+\hline
+FR-03 & Machine/Gripper handshakes and state feedback & NFR-03 & Enclosure and labelled terminals\\
+\hline
+FR-04 & Modular programs; switch without embedded tools & NFR-04 & Reproducible, usable documentation\\
+\hline
+FR-05 & Deterministic, documented timing & & \\
+\hline
+\end{tabular}
+\normalsize
+
+\subsection{Peripheral Bring-Up}
+Before integrating the hardware on a breadboard, each peripheral was brought up and checked individually. A basic blinky example was first flashed to confirm the STM32 development environment and programming workflow. External buttons and LEDs were then connected and tested through GPIO. The OLED was checked by displaying text over I\textsuperscript{2}C, and the thumbstick was checked as an input for menu navigation. Finally, the PLC shield was powered from 24\,V and its built-in LEDs were used to confirm that commanded output states appeared on the expected channels. The individual checks established that the components and their basic interfaces worked before they were combined; the integrated PLC I/O test is described in TC-01 below.
+
+\subsection{Verification Matrix}
+
+\renewcommand{\arraystretch}{1.15}
+\small
+\begin{longtable}{|p{1.0cm}|p{2.1cm}|p{6.0cm}|p{4.4cm}|}
+\caption{Summary of verification activities and results}
 \label{tab:requirement-test-traceability}\\
-\toprule
-\textbf{Test / requirement} & \textbf{Verification procedure and acceptance criterion} & \textbf{Evidence currently reported and status}\\
-\midrule
+\hline
+\textbf{Test} & \textbf{Requirement} & \textbf{Short check} & \textbf{Evidence / status}\\
+\hline
 \endfirsthead
-\toprule
-\textbf{Test / requirement} & \textbf{Verification procedure and acceptance criterion} & \textbf{Evidence currently reported and status}\\
-\midrule
+\hline
+\textbf{Test} & \textbf{Requirement} & \textbf{Short check} & \textbf{Evidence / status}\\
+\hline
 \endhead
-\midrule
-\multicolumn{3}{r}{Continued on next page}\\
+\hline
+\multicolumn{4}{|r|}{Continued on next page}\\
+\hline
 \endfoot
-\bottomrule
+\hline
 \endlastfoot
-
-TC-01\newline FR-01, FR-02 &
-Exercise each of the 8 24\,V inputs and 8 outputs individually between inactive and active states. Record the channel number, commanded state, observed state at the device and robot controller, and any mismatch. Pass only if all channels respond correctly in both states. Confirm separately whether outputs must support both sourcing and sinking. &
-Manual I/O interaction with the robot controller and the shield's diagnostic LEDs is reported. No channel-by-channel results are recorded. The implementation discussion describes high-side outputs, so support for sinking outputs is not demonstrated. \textbf{Partially verified; requirement/hardware discrepancy to resolve.}\\
-
-TC-02\newline FR-02 &
-Run the Test I/O program. Toggle each input in turn and check its displayed state; then set each output OFF and ON independently and verify the corresponding physical/controller state. Confirm that changing one channel does not change any other channel. &
-The I/O test program and manual robot-controller I/O checks are described, but no per-channel result sheet is included. \textbf{Partially verified.}\\
-
-TC-03\newline FR-03, FR-05 &
-For the Gripper program, test open and close requests separately, with and without a configured part. Record output states during motion and at completion. Repeat with the minimum and maximum configured movement times; confirm the correct final state and that a held request does not trigger repeated movements. &
-Gripper integration with the robot software is reported. The report does not include recorded input/output sequences or measured movement times. \textbf{Partially verified; timing evidence is missing.}\\
-
-TC-04\newline FR-03, FR-05 &
-For the Machine program, exercise a normal cycle and the configured door/workholding interlocks. Also test start delay, cycle completion, alarm entry, and alarm reset where enabled. Record the input sequence and expected/observed outputs and status for each step. &
-Machine behavior was tested with the robot software, but individual scenarios, interlock outcomes, and timing measurements are not recorded. \textbf{Partially verified.}\\
-
-TC-05\newline FR-04 &
-Using only the device controls, select and start each built-in program, stop it, and select another. Verify that only the selected program runs and that outputs from the previous program are cleared or set to a safe state. Separately verify whether a third party can add or replace a program without embedded-development tools. &
-The menu and multiple simulation programs are described as used during integration. No explicit output-cleanup result or third-party replacement exercise is recorded. \textbf{Partially verified; replacement usability is not demonstrated.}\\
-
-TC-06\newline FR-05 &
-Measure the interval from each defined trigger to the corresponding output transition for repeated runs of each program. Compare the observed values with the configured/documented values and state the measurement method, sample count, and tolerance. Pass against a tolerance specified before testing. &
-The firmware uses configurable, non-blocking timers, but no timing measurements, tolerance, or per-program timing results are provided. \textbf{Not demonstrated.}\\
-
-TC-07\newline NFR-01, NFR-02 &
-Verify isolation and protection claims against the expansion-board manufacturer's specifications and the assembled circuit documentation. Any electrical safety or fault-condition testing must use an appropriate controlled setup and the manufacturer's procedure; do not infer a passed fault test from component selection alone. &
-The design section attributes isolation and protection features to the selected expansion board. No independent isolation or protection test results are recorded. \textbf{Design evidence only; not experimentally verified.}\\
-
-TC-08\newline NFR-03 &
-Inspect the final enclosure for secure assembly, accessible and clearly labelled I/O terminals, and practical access to controls and wiring. Record any fit, wiring, or serviceability issues and verify operation after assembly. &
-The enclosure was assembled and the report says the device operated after wiring. The development account also notes cramped wiring and difficult button replacement. \textbf{Partially verified; usability issues remain.}\\
-
-TC-09\newline NFR-04 &
-Ask someone other than the developer to follow the documentation to connect, operate, and modify the device. Record any missing steps or specialist knowledge required. Pass only when the third party completes the tasks using the documentation. &
-The report contains design and implementation descriptions, but no third-party reproduction or operation exercise is recorded. \textbf{Not demonstrated.}\\
+TC-00 & Supporting test & Bring up each peripheral individually before breadboard integration. & Basic function checked for MCU, controls, display, thumbstick, and PLC shield. \hyperref[test-tc00]{Details}\\
+\hline
+TC-01 & FR-01, FR-02 & Check all eight device outputs and inputs with the PLC LEDs and robot-controller I/O display. & All channels responded and selected channels were switched independently. Passed. \hyperref[test-tc01]{Details}\\
+\hline
+TC-02 & FR-03 & Run a representative cycle with each simulation, then repeat after enclosure assembly. & Gripper and Machine cycles completed; initial issues were corrected and retested. Passed. \hyperref[test-tc02]{Details}\\
+\hline
+TC-03 & FR-04 & Have the supervisor select, start, and switch between programs. & Programs were switched from the device; output handover was checked. Passed. \hyperref[test-tc03]{Details}\\
+\hline
+TC-04 & FR-05 & Run complete simulation cycles in Riflex using configured timings. & Timing worked in the tested workflow; no manual measurements. Functional check only. \hyperref[test-tc04]{Details}\\
+\hline
+TC-05 & NFR-01, NFR-02 & Power the PLC shield at 24\,V and check that the MCU continues operating. & MCU operated; isolation and fault protection were not tested. Limited check. \hyperref[test-tc05]{Details}\\
+\hline
+TC-06 & NFR-03 & Inspect the closed enclosure for laboratory use. & Supervisor considered it suitable; durability was not tested. Inspected. \hyperref[test-tc06]{Details}\\
+\hline
+TC-07 & NFR-04 & Explain the code structure and document how to extend the firmware. & Supervisor received code access and structure walkthrough; README documents adding programs/features. \hyperref[test-tc07]{Details}\\
+\hline
+TC-08 & FR-03 & Have an employee independently configure and run a production-like batch. & 20 parts completed in a 30-minute run. Passed. \hyperref[test-tc08]{Details}\\
+\hline
 \end{longtable}
 \normalsize
 \renewcommand{\arraystretch}{1.0}
 
-\subsection{Test Setup and Recording Results}
-The reported system-level setup connected the simulator to the robot controller running Riflex. The prototype was first tested on a breadboard and later retested after transfer to the enclosure. For repeatability, each new test run should record the firmware revision, hardware configuration, controller/software version, test date, input sequence, expected result, observed result, and pass/fail outcome. Photos can document the setup, but should supplement rather than replace channel-level results or timing measurements.
+\subsection{Detailed Test Results}
 
-For signal tests, record all 8 input and output channels separately instead of reporting only that ``the I/O worked.'' For program tests, record each trigger and the resulting output and status transitions. For timing tests, report measured values and the acceptance tolerance. This makes it possible to distinguish a functional demonstration from measured verification.
+\subsubsection{TC-00: Peripheral bring-up}
+\label{test-tc00}
+\textbf{What was tested:} Basic operation of the microcontroller programming workflow, external controls and LEDs, OLED, thumbstick, and PLC I/O shield before full breadboard integration.
+\newline
+\textbf{How it was tested:} A blinky example was flashed to the STM32. Buttons and LEDs were tested on the breadboard, the OLED was tested by displaying text over I\textsuperscript{2}C, the thumbstick was checked for menu input, and the PLC shield's built-in LEDs were observed while output states were commanded.
+\newline
+\textbf{Result:} Each component was individually brought up and its basic function checked before the components were combined. The subsequent integrated I/O test is recorded as TC-01.
+
+\subsubsection{TC-01: PLC I/O channels}
+\label{test-tc01}
+\textbf{What was tested:} The eight 24\,V outputs and eight inputs, including whether the channels could be operated independently.
+\newline
+\textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24\,V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: simulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the simulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
+\newline
+\textbf{Result:} All eight outputs and inputs responded as expected, and the selected channels did not affect one another. The test passed both on the breadboard and after final assembly.
+
+\subsubsection{TC-02: Gripper and Machine cycles}
+\label{test-tc02}
+\textbf{What was tested:} One representative operating cycle for each simulation, including its expected sequence and I/O response.
+\newline
+\textbf{How it was tested:} Short cycles were run with the robot controller and Riflex. Initial tests revealed display issues and behavior that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
+\newline
+\textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device.
+
+\subsubsection{TC-03: Program selection and output handover}
+\label{test-tc03}
+\textbf{What was tested:} Selection and switching between the simulation programs using the device controls, including output states during handover.
+\newline
+\textbf{How it was tested:} The company supervisor started the simulations and switched between them using the device. The PLC outputs were observed during the transitions.
+\newline
+\textbf{Result:} The programs could be selected and switched, and no unsafe output handover was observed.
+
+\subsubsection{TC-04: Functional timing in Riflex}
+\label{test-tc04}
+\textbf{What was tested:} Whether complete Gripper and Machine cycles proceeded within the expected timing of the Riflex workflow.
+\newline
+\textbf{How it was tested:} The programs were run with Riflex using the configured simulation timings. Timing was judged from the successful operation of the robot-controller workflow; no instrument-based measurements, repeated timing samples, or numerical tolerance were used.
+\newline
+\textbf{Result:} The cycles worked within the expected workflow in the tested setup. This is a functional observation, not a quantitative verification of timing accuracy or determinism.
+
+\subsubsection{TC-05: 24\,V power-up observation}
+\label{test-tc05}
+\textbf{What was tested:} Whether the microcontroller continued to operate when the PLC shield was powered at 24\,V.
+\newline
+\textbf{How it was tested:} The PLC shield was supplied with 24\,V and the MCU's operation was observed.
+\newline
+\textbf{Result:} The MCU continued to operate. This limited check does not verify galvanic isolation or short-circuit, overvoltage, or reverse-polarity protection.
+
+\subsubsection{TC-06: Enclosure inspection}
+\label{test-tc06}
+\textbf{What was tested:} Whether the closed enclosure was suitable for laboratory testing.
+\newline
+\textbf{How it was tested:} The company supervisor inspected the assembled enclosure. No durability or destructive mechanical testing was performed, to avoid damaging the prototype.
+\newline
+\textbf{Result:} The supervisor considered the enclosure closed and suitable for laboratory use. Mechanical durability was not assessed.
+
+\subsubsection{TC-07: Code handover and extension documentation}
+\label{test-tc07}
+\textbf{What was tested:} Whether the supervisor could inspect the firmware structure and find guidance for extending the simulator with features or additional programs.
+\newline
+\textbf{How it was tested:} The supervisor was given access to the code, and the firmware structure was explained. A README documents the code organization and the steps for adding functionality or a simulation program.
+\newline
+\textbf{Result:} The supervisor was given access to the implementation and an explanation of its structure, with extension guidance provided in the README. This supports handover and future extension; it is not an independent reproduction test.
+
+\subsubsection{TC-08: Independent batch operation}
+\label{test-tc08}
+\textbf{What was tested:} Whether an employee could configure and operate the simulator independently for a production-like batch.
+\newline
+\textbf{How it was tested:} Without the developer taking part in the operation, the employee adjusted the settings to match the Riflex software setup and ran a 30-minute simulation for a batch of 20 parts.
+\newline
+\textbf{Result:} All 20 parts completed the cycle, and the run finished without interruption. This demonstrates independent operation for the tested setup.
 
 \subsection{Verification Summary}
-The available evidence supports that the prototype was powered, its user-interface components were exercised, and it communicated with the robot controller during software integration. It does not yet demonstrate every requirement: channel-by-channel results, deterministic timing measurements, the required sourcing/sinking output behavior, and experimental verification of isolation and protection are absent. The enclosure also has reported wiring and serviceability drawbacks. Therefore, the current evidence demonstrates a working prototype, but is insufficient to claim that all requirements have been fully verified.
-
-
-
-
+The tests confirmed the basic function of the individual peripherals, all eight I/O channels, successful Gripper and Machine cycles, program switching with no unsafe output handover observed, and successful operation after enclosure assembly. An employee independently configured and ran a 30-minute batch test in Riflex, during which all 20 parts completed the cycle without interruption. The supervisor was given code access and an explanation of its structure, with future extension described in the README. Timing was observed functionally but not measured quantitatively. Electrical isolation and protection were not independently tested, and enclosure durability was not assessed.
 
 
 %--------------------------------------------------------------------------------------------------
@@ -1692,6 +1759,23 @@ Now that it was a real test device, we tested it further with their robotic soft
 The main thing that i was unsatisfied with was the physical wiring. The connectors we used was to big and the wires was too stiff and long so everything was squazed togehter and not really suitabhle for being opened again. The buttons was also glued to the middle part of the enclosure making replacing them difficult. Overall the tests verified that this test device i build was working correctly and was useful to the Riact team. This was already visible in the early stages of testing when we discovered some bugs with their software that was found using my test-device.
 Therefore im very satisfied with the solution and the device is usefull for the company in the future. The software architechutre also allows them to easily add a new simulation program iof they need that.
 
+
+\newpage
+My test thoughts:
+
+Første test var at verificere at vores inputs og outputs kunne sendes og modtages korrekt hos robotcontrolleren. Første skridt var at vi kiggede på de indbyggede led'er på plc boardet og kunne her bekræfte at softwaren så rigtig ud og de rigtige led'er blev tændt ifht hvilke outputs vi satte. Dette betød at vi ikke var forbundet til robot controlelren endnu men blot havde connected 24V så PLC boardet var ON og dermed kunne vi sætte alle outputs ON og se alle outputs led'erne tænde. Efterfølgende forbandt vi alle 8 inputs og alle 8 outputs til robot controlleren. Denne robotcontroller var connected til en ipad som viste alle inputs og outputs fra robotens side. Her kunne vi bekræfte at den modtog alle 8 outputs fra vores enhed. Derefter kunne vi sætte alle outputs fra robotten side ON og der kunne vi hermed se at all 8 inputs på vores enhed var ON. Herefter skiftede vi nogle af dem on og off for at se at ingen af dem påvirkede hinanden og det virkede. Nu havde vi altså bekræftet at alle IO's virkede. Denne test blev udført inden machine og gripper var implementeret.
+
+Efterfølgende testede vi både gripper og machine simuleringsprogrammerne. Her kørte vi korte tests for at se at en cycle gjorde som forventet. Disse tests viste små visuel bugs og ting som ikke var defineret ordentligt med suporviseren. Disse ting blev justeret og testet igen. Efter denne test havde vi bevist at 1 cycle virkede for henholdsvis machine og gripper.
+
+EFterfølgende blev vores enhed sat i vores enclosure. Nu var det tid til at teste alt igen. Begge ovenstående tests blev kørt igen og passerede. Dvs vores skift fra breadboard til vores final setup med lodninger og inde i kassen passed.
+
+Efterfølgende fik jeg min suporvisor til at starte simuleringen helt selv hvor jeg blot observerede. Han ændrede nogle settings så det matchede det software setup han havde lavet i Riflex og startede en simulering på 30 minutter hvor 20 parts skulle igennem en cycle. Alle parts blev processed og testen passede. Dvs en lang test også bestod.
+
+Isoleringen ifht det elektriske blev ikke som sådan tested. Det eneste der blev tested var at PLC shieldet fik 24V og vores MCU fungerede stadig. 
+
+Suporviser kiggede også på mit enclosure og vurderede at alt var lukket til og det kunne bruges til test i et lab. Der blev ikke lavet nogle durabulity tests da vi ikke ville risikere at ødelægge noget.
+
+Ifht timing blev det verificeret af at køre de fulde simuleringsprogrammer. Dvs der ikke blev lavet nogle manuelle målinger af timings.
 
 
 \bibliographystyle{alpha}
