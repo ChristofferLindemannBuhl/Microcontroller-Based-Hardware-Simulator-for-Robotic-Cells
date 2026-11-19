@@ -18,6 +18,7 @@
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{booktabs}
+\usepackage{longtable}
 
 \titleformat{\paragraph}{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
 \titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
@@ -124,21 +125,21 @@ This section outlines the functional and non-functional specifications governing
 The functional specifications define the operational capabilities and core behavior of the device. 
 
 \begin{itemize}
-    \item Bidirectional interface to a robot controller's 24\,V digital IO, both sourcing and sinking outputs.
-    \item Channel count sufficient for the selected device programs. 8 inputs and 8 outputs.
-    \item At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
-    \item Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
-    \item Timing behaviour is deterministic and documented per program.
+    \item \textbf{FR-01:} Bidirectional interface to a robot controller's 24\,V digital IO, both sourcing and sinking outputs.
+    \item \textbf{FR-02:} Channel count sufficient for the selected device programs: 8 inputs and 8 outputs.
+    \item \textbf{FR-03:} At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
+    \item \textbf{FR-04:} Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
+    \item \textbf{FR-05:} Timing behaviour is deterministic and documented per program.
 \end{itemize}
 
 \subsection{Non-functional Requirements}
 The non-functional specifications establish the reliability, safety, usability, and physical constraints required for practical deployment.
 
 \begin{itemize}
-    \item Galvanic isolation between the robot controller side and the microcontroller side.
-    \item Protection against short circuit, overvoltage, and reverse polarity.
-    \item Enclosure suitable for lab bench and cell use, with clearly labelled IO terminals.
-    \item Documentation sufficient for a third party to reproduce, operate, and extend the device.
+    \item \textbf{NFR-01:} Galvanic isolation between the robot controller side and the microcontroller side.
+    \item \textbf{NFR-02:} Protection against short circuit, overvoltage, and reverse polarity.
+    \item \textbf{NFR-03:} Enclosure suitable for lab bench and cell use, with clearly labelled IO terminals.
+    \item \textbf{NFR-04:} Documentation sufficient for a third party to reproduce, operate, and extend the device.
 \end{itemize}
 
 %--------------------------------------------------------------------------------------------------
@@ -283,7 +284,7 @@ Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications
 \label{fig:plc-pinout-layout}
 \end{figure}
 
-Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side. The CLT01-38SQ7 handles digital inputs by stepping down incoming 24V signals into MCU-friendly logic levels with noise filtering and galvanic isolation. For outputs, the VNI8200XP solid-state high-side driver safely controls up to eight 24V outputs. Because these ICs pass data to and from the MCU over a digital SPI interface as shown in figure \ref{fig:hardware-software-layout description}, the microcontroller logic is kept completely isolated from the 24V industrial domain.
+Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side. The CLT01-38SQ7 handles digital inputs by stepping down incoming 24V signals into MCU-friendly logic levels with noise filtering and galvanic isolation. For outputs, the VNI8200XP solid-state high-side driver safely controls up to 8 24V outputs. Because these ICs pass data to and from the MCU over a digital SPI interface as shown in figure \ref{fig:hardware-software-layout description}, the microcontroller logic is kept completely isolated from the 24V industrial domain.
 
 \begin{figure}[H]
 \centering
@@ -504,7 +505,7 @@ These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\linewidth,height=0.75\textheight,keepaspectratio]{diagrams/program_runner_lifecycle.png}
+\includegraphics[width=0.95\linewidth,h8=0.75\texth8,keepaspectratio]{diagrams/program_runner_lifecycle.png}
 \caption{Program selection and execution lifecycle in \emph{ProgramRunnerTask}}
 \label{fig:program_runner_lifecycle}
 \end{figure}
@@ -564,7 +565,7 @@ that holds the part, and indicating when the machine is processing. Processing
 is represented by a configurable wait. While the robot moves the part between
 the table and the machine, the simulation waits for the next request.
 
-The program uses all eight inputs and outputs to control and report the
+The program uses all 8 inputs and outputs to control and report the
 simulated cycle.
 
 \begin{table}[htbp]
@@ -677,6 +678,7 @@ Figures \ref{fig:cubemx_mcu} and \ref{fig:cubemx_gpio} show the STM32CubeMX conf
 
 \bigskip
 
+
 \subsubsection{Code Structure}
 The code is split into folders so that the generated hardware support stays separate from the application logic. This makes it easier to find the code we need to change without mixing it with the lower-level libraries.
 
@@ -701,11 +703,13 @@ The project-specific firmware is kept in \texttt{App}. Its \texttt{Inc} folder c
 \begin{itemize}
     \item \textbf{Controller:} Reads and processes the thumbstick and button inputs.
     \item \textbf{Menu:} Draws the OLED screens and manages the information shown to the user.
-    \item \textbf{PLC I/O:} Reads the eight industrial inputs and updates the eight outputs through the PLC expansion board.
+    \item \textbf{PLC I/O:} Reads the 8 industrial inputs and updates the 8 outputs through the PLC expansion board.
     \item \textbf{Program settings and timer:} Provides shared support for configurable program options and non-blocking timing.
     \item \textbf{Simulation programs:} Keeps the machine, gripper, and I/O test logic in separate source files under \texttt{Src/programs}.
 \end{itemize}
 
+\subsubsection{Build System}
+bla bla bla
 
 \subsubsection{Application Startup and FreeRTOS Tasks}
 The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialized first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialized, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
@@ -989,7 +993,7 @@ The menu is implemented in \texttt{menu.c}, with its public functions declared i
 The same queue also carries redraw requests from the active simulation program. These requests use the reserved screen value \texttt{MENU\_REFRESH\_SCREEN} and tell the menu to redraw without changing the saved navigation state. The redraw path is described further in Section \ref{imp_plc_io}.
 
 \paragraph{Unpacking the screen field}
-\texttt{Menu\_Process()} extracts bits 31--24 by shifting the message right by 24 bits and converting the result to \texttt{uint8\_t}. This field is eight bits wide and stores a numeric screen ID; its bits are not independent flags. The remaining fields are extracted from the lower 24 bits using shifts and masks, as shown in the bit layout in the Controller subsection.
+\texttt{Menu\_Process()} extracts bits 31--24 by shifting the message right by 24 bits and converting the result to \texttt{uint8\_t}. This field is 8 bits wide and stores a numeric screen ID; its bits are not independent flags. The remaining fields are extracted from the lower 24 bits using shifts and masks, as shown in the bit layout in the Controller subsection.
 
 \begin{lstlisting}[
     language=C,
@@ -1010,7 +1014,7 @@ uint8_t screen = (uint8_t)(msg >> 24);
 \end{lstlisting}
 
 \paragraph{Interpreting the settings fields}
-Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies eight bit positions. Eight bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
+Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies 8 bit positions. 8 bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
 
 \begin{center}
 \small
@@ -1197,7 +1201,7 @@ void StartPlcIoTask(void *argument)
 \end{lstlisting}
 
 \paragraph{Cyclic input and output processing}
-The module maintains one byte for the 8 requested output states and one byte for the latest sampled input states. In each \texttt{PlcIo\_Process()} cycle, it first selects the input device using CS1 and performs a one-byte SPI transfer. When the transfer succeeds, the received byte replaces the shared input register; if it fails, the previous sampled values remain available. The module then copies the output register while holding the mutex, selects the output device using CS2, and sends a two-byte packet. The first byte contains the eight output states, and the second contains the parity bits required by the output driver. CS1 and CS2 are kept separate so the input and output devices can be selected independently. The task delays for 20\,ms before starting the next cycle.
+The module maintains one byte for the 8 requested output states and one byte for the latest sampled input states. In each \texttt{PlcIo\_Process()} cycle, it first selects the input device using CS1 and performs a one-byte SPI transfer. When the transfer succeeds, the received byte replaces the shared input register; if it fails, the previous sampled values remain available. The module then copies the output register while holding the mutex, selects the output device using CS2, and sends a two-byte packet. The first byte contains the 8 output states, and the second contains the parity bits required by the output driver. CS1 and CS2 are kept separate so the input and output devices can be selected independently. The task delays for 20\,ms before starting the next cycle.
 
 
 \paragraph{Program access to the I/O channels}
@@ -1222,7 +1226,7 @@ uint8_t input_active = PlcIo_ReadInput(input_channel);
 PlcIo_WriteOutput(output_channel, output_active);
 \end{lstlisting}
 
-For example, the Test I/O program reads all eight input channels and compares each sample with its previous value. It also checks whether the configured output states have changed and writes updated states to the PLC I/O module. This lets the program display the live inputs and outputs without implementing SPI communication itself.
+For example, the Test I/O program reads all 8 input channels and compares each sample with its previous value. It also checks whether the configured output states have changed and writes updated states to the PLC I/O module. This lets the program display the live inputs and outputs without implementing SPI communication itself.
 
 \paragraph{Updating the menu after I/O changes}
 The PLC I/O task does not send a menu message when an input changes. It only updates the shared input register. The active program detects whether the changed input affects its status display and, when needed, calls \texttt{Menu\_RequestRedraw()}. This sends the special redraw message through the same \texttt{MenuQueue} used by controller view updates, as described in the Menu subsection. The menu keeps the current screen and selection, redraws the active program screen, and reads the latest status from the program.
@@ -1234,12 +1238,12 @@ The PLC I/O task does not send a menu message when an input changes. It only upd
 Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialization function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behavior.
 
 \subsubsection{Program Settings}
-The settings system separates three things that are easy to confuse: a setting, one of its selectable options, and the value used by the program. Each program defines an array of \texttt{ProgramSettingDescriptor\_t} entries. A descriptor gives the setting a name, points to its option list, and specifies a default option index. Each option has a display label and a value for the program logic. The option index identifies the selected entry in the option list; the option value is what the simulation uses.
+Each simulation program has settings that let the user configure its behavior from the device menu. The settings are defined in a descriptor array for that program. Each descriptor provides the setting name, its available options, and the default option. An option has a label shown in the menu and a value used by the program. The selected option index identifies an entry in the list; it is not necessarily the same as the value used by the program.
 
-For example, the Gripper's ``Open time'' setting displays a label such as ``5s'' but provides the integer value \texttt{5} to the program. The index of that option in the list is different from its value:
+For example, the Gripper's ``Open time'' setting displays labels such as ``1s'' and ``2s'', while the program receives the corresponding time in seconds. In the descriptor below, \texttt{5} is the number of available options, and \texttt{1} is the default option index. This selects the second entry, ``2s'', whose program value is \texttt{2}.
 \begin{lstlisting}[
     language=C,
-    caption={A setting option's display label and program value},
+    caption={Defining the Gripper open-time setting},
     label={lst:program-setting-descriptor},
     basicstyle=\ttfamily\small,
     numbers=left,
@@ -1262,10 +1266,9 @@ const ProgramSettingDescriptor_t Gripper_Settings[] = {
     /* Close time follows the same structure. */
 };
 \end{lstlisting}
-In this descriptor, \texttt{5} is the number of options, and \texttt{1} is the default option index: it selects ``2s'', the second entry. The associated program value is therefore \texttt{2}, not \texttt{1}. This distinction lets the menu use readable labels while the program receives the value in the form it needs, such as seconds, milliseconds, or a Boolean choice.
 
 \paragraph{Initialization and stored selections}
-During startup, the controller task calls \texttt{ProgramSettings\_Init()}. The shared settings module validates each descriptor (including its name, option list, option count, and default index) and initializes the selected-option index for every setting to its default. The current selections are stored in a RAM array indexed first by program and then by setting. They are not saved to non-volatile memory, so they return to their defaults after a restart.
+At startup, \texttt{ProgramSettings\_Init()} checks the setting descriptors and initializes each setting to its default option. The selected options are held in RAM separately for each program and setting; they are not saved when the device is powered off, so the defaults are restored after a restart.
 
 \begin{lstlisting}[
     language=C,
@@ -1290,36 +1293,28 @@ for (uint8_t setting = 0; setting < list.count; setting++) {
 \end{lstlisting}
 
 \paragraph{Editing and confirming a setting}
-On a program's settings screen, the controller tracks the selected row and whether the user is editing it. For a row that represents an actual setting, pressing the controller button starts editing by copying the saved option index into \texttt{draft\_option}. Left and right then cycle through the options, wrapping at either end. The menu displays this draft for the selected row, but the saved setting remains unchanged while the user is browsing options. Pressing the button again commits the draft with \texttt{ProgramSettings\_SetOptionIndex()} and exits edit mode. On the Machine main page, some rows instead open a settings subgroup; selecting one of these rows changes the page rather than editing an option.
+On the settings screen, the user selects a setting and presses the controller button to edit it as shown in figure \ref{fig:Setting unselected} and \ref{fig:Setting selected}. The left and right directions cycle through its options, and pressing the button again confirms the selection. The menu displays the option label, while the selected option is stored as an index for the program to use. For Machine, some rows open a settings group instead of editing a value; the group and row are then mapped to the corresponding Machine setting.
 
-The menu-message fields described earlier carry the selected row, draft option, and edit state so the Menu task can render the right label and highlight. When drawing a settings row, the menu uses the draft option index for the row being edited; for other rows it uses the stored option index. It passes that index to \texttt{ProgramSettings\_GetOptionLabel()} to obtain the text shown on the display. For ordinary program settings, the selected row is also the settings-array index. Machine settings are grouped: on the main page, some rows open a subgroup rather than edit a setting, and rows inside a subgroup are mapped to the corresponding entry in \texttt{Machine\_Settings}. The machine-group and row fields therefore describe the current menu position; the mapping helpers in \texttt{machine.c} resolve that position to a setting index.
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/screen/IMG_6879.JPEG}
+        \caption{Setting unselected}
+        \label{fig:Setting unselected}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/screen/IMG_6880.JPEG}
+        \caption{Setting selected}
+        \label{fig:Setting selected}
+    \end{minipage}
+\end{figure}
 
-\begin{lstlisting}[
-    language=C,
-    caption={Cycling a draft option and committing it},
-    label={lst:program-settings-edit},
-    basicstyle=\ttfamily\small,
-    numbers=left,
-    numberstyle=\tiny\color{gray},
-    backgroundcolor=\color{gray!10},
-    frame=single,
-    rulecolor=\color{gray!45},
-    framesep=6pt,
-    xleftmargin=1em,
-    breaklines=true,
-    showstringspaces=false
-]
-const uint8_t option_count =
-    ProgramSettings_GetOptionCount(program, setting);
-draft_option = (draft_option + 1) % option_count;
-
-/* When the user confirms the edit: */
-ProgramSettings_SetOptionIndex(program, setting, draft_option);
-setting_editing = 0;
-\end{lstlisting}
 
 \paragraph{Using a setting in program logic}
-After a selection is committed, the simulation reads it through \texttt{ProgramSettings\_GetValue()}. This function uses the stored option index to look up and return that option's program value. For example, the Gripper multiplies its configured open-time value by 1000 to obtain milliseconds for its movement timer:
+After the user confirms a selection, the program reads its value with \texttt{ProgramSettings\_GetValue()}. For example, the Gripper converts the selected open time from seconds to milliseconds before using it with its movement timer:
 \begin{lstlisting}[
     language=C,
     caption={Using the configured open time in the Gripper program},
@@ -1340,25 +1335,163 @@ movement_duration_ms =
         PROGRAM_GRIPPER, GRIPPER_SETTING_OPEN_TIME) * 1000U;
 \end{lstlisting}
 
-The programs use the same shared settings interface but define different settings for their behavior. Test I/O defines eight ON/OFF settings, one for each output. Gripper defines its initial position, part presence, and opening and closing times. Machine defines settings for optional equipment, signal behavior, and cycle configuration; its settings are displayed in a main page and conditionally available subgroups. The following program subsections describe how each simulation uses these settings.
+The same settings interface is used by all three programs. Test I/O uses it to set each output, Gripper uses it to configure its starting position and movement times, and Machine uses it to configure equipment and cycle behavior. The following subsections describe how each program uses its settings and PLC signals.
+
+
 
 \subsubsection{Test I/O}
-The Test I/O program is implemented in \texttt{test\_io.c}. It provides eight independent output settings, each with the choices OFF and ON, and its item screen displays the state of all eight PLC inputs and outputs. During \texttt{TestIo\_Init()}, the program takes an initial snapshot of the inputs, reads each output's configured value, and applies that value through \texttt{PlcIo\_WriteOutput()}.
+The Test I/O program is implemented in \texttt{test\_io.c}. It provides 8 independent output settings, each with the choices OFF and ON, and its item screen displays the state of all 8 PLC inputs and outputs. During \texttt{TestIo\_Init()}, the program takes an initial snapshot of the inputs, reads each output's configured value, and applies that value through \texttt{PlcIo\_WriteOutput()}.
 
-On each call to \texttt{TestIo\_Process()}, the program checks all eight inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied; if the setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6872.JPEG}
+        \caption{Test IO settings screen}
+        \label{fig:Test IO settings screen}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6873.JPEG}
+        \caption{Test IO item screen}
+        \label{fig:Test IO item screen}
+    \end{minipage}
+\end{figure}
+
+Figures \ref{fig:Test IO settings screen} and \ref{fig:Test IO item screen} show the settings and item screens for the Test I/O simulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
+
+On each call to \texttt{TestIo\_Process()}, the program checks all 8 inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied. If a setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
 
 \subsubsection{Gripper}
 The Gripper program is implemented in \texttt{gripper.c}. It uses PLC Inputs 1 and 2 as activate and deactivate requests. The program detects rising edges on these inputs and converts them into close or open commands, respectively. Its three used outputs indicate open, closed with a part, and closed without a part; outputs 4--8 are explicitly held off.
 
-The Gripper settings configure its starting position, whether a part is present, and the time required to open and close. When initialized, the program records the current request inputs, clears its movement state, turns unused outputs off, and sets the outputs for the configured starting position. A movement command first clears the position outputs and starts a non-blocking timer. When the configured movement duration expires, the program returns to the idle state and sets the appropriate position output. The menu status is updated when movement begins or ends, and reports whether the gripper is idle, opening, or closing.
+
+The Gripper settings (Figure \ref{fig:Gripper settings screen}) configure its starting position, whether a part is present, and the time required to open and close. When initialized, the program records the current request inputs, clears its movement state, turns unused outputs off, and sets the outputs for the configured starting position.
+
+A rising edge on input 1 requests closing; a rising edge on input 2 requests opening. A held input therefore issues only one command. The corresponding panel buttons can also request opening or closing and take priority over PLC input edges. The program ignores requests that would not change the current position. When a movement starts, it clears the position outputs and starts a non-blocking timer. The selected open or close time determines when the movement ends; the program then sets the output for the new position. If the part setting is enabled, the closed-with-part output is used, otherwise the closed-without-part output is used. Outputs 4--8 are kept off while the program runs.
+
+Listing \ref{lst:gripper-timed-movement} shows how the program checks for movement completion without blocking the task. When the timer expires, the position output is set and the state returns to idle. The menu status is updated when movement begins or ends and reports whether the gripper is idle, opening, or closing, as shown in Figure \ref{fig:Gripper item screen}.
+
+\begin{lstlisting}[
+    language=C,
+    caption={Completing a timed Gripper movement},
+    label={lst:gripper-timed-movement},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+if (gripper_state != GRIPPER_IDLE) {
+    const uint8_t is_opening = gripper_state == GRIPPER_OPENING;
+    if (ProgramTimer_Expired(&movement_timer, movement_duration_ms)) {
+        gripper_state = GRIPPER_IDLE;
+        Gripper_SetPositionOutput(is_opening);
+        Menu_RequestRedraw();
+    }
+    return;
+}
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6874.JPEG}
+        \caption{Gripper settings screen}
+        \label{fig:Gripper settings screen}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6875.JPEG}
+        \caption{Gripper item screen}
+        \label{fig:Gripper item screen}
+    \end{minipage}
+\end{figure}
 
 \subsubsection{Machine}
-The Machine program is implemented in \texttt{machine.c} and uses all eight PLC inputs and outputs. Inputs 1--4 request door and workholding movement, inputs 5--6 select a program code, input 7 resets an alarm, and input 8 can provide the program-start signal. Outputs 1--4 report door and workholding position, outputs 5--6 report processing state, output 7 reports cycle completion, and output 8 indicates an alarm.
+The Machine program is implemented in \texttt{machine.c} and uses all 8 PLC inputs and outputs. The input and output assignments and the machine's main states are defined explicitly in the program. Listing \ref{lst:machine-channel-map} gives the channel mapping used in the description below.
 
-The machine settings are arranged into a main page and optional groups. The main page configures whether the machine has a door, workholding, and an emergency stop; enabling the door or workholding reveals that component's group. Those groups configure control style, position feedback, travel time, and initial position. The Programs group configures the start trigger, finish wait, processing-state outputs, start delay, cycle time, whether cycle times are selected by program, end-signal behavior, and optional per-program cycle times. The Signals group configures input and output polarity. The controller and menu obtain the group contents and row-to-setting mapping through helper functions in \texttt{machine.c}.
+\begin{lstlisting}[
+    language=C,
+    caption={Machine PLC channel and state definitions},
+    label={lst:machine-channel-map},
+    basicstyle=\ttfamily\small,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    backgroundcolor=\color{gray!10},
+    frame=single,
+    rulecolor=\color{gray!45},
+    framesep=6pt,
+    xleftmargin=1em,
+    breaklines=true,
+    showstringspaces=false
+]
+typedef enum {
+    MACHINE_INPUT_DOOR_OPEN_REQUEST = 1,
+    MACHINE_INPUT_DOOR_CLOSE_REQUEST = 2,
+    MACHINE_INPUT_WORKHOLD_OPEN_REQUEST = 3,
+    MACHINE_INPUT_WORKHOLD_CLOSE_REQUEST = 4,
+    MACHINE_INPUT_PROGRAM_BIT_1 = 5,
+    MACHINE_INPUT_PROGRAM_BIT_2 = 6,
+    MACHINE_INPUT_ALARM_RESET = 7,
+    MACHINE_INPUT_PROGRAM_START = 8
+} MachineInput_t;
 
-When initialized, the machine program resets its state and error, reads the configured initial positions, clears the machine outputs, and requests a screen refresh. During processing, it updates door and workholding movement from the robot's requests using non-blocking timers. The machine state progresses through idle, start delay, running, and complete. It checks start conditions and interlocks before and during processing; an emergency-stop condition or unsafe equipment state enters a latched error state, sets the alarm output, and clears the other outputs. The error can be reset using the configured alarm-reset input after the physical emergency button has been released. The menu displays the current machine phase, door and workholding states, and selected program code.
+typedef enum {
+    MACHINE_OUTPUT_DOOR_OPEN = 1,
+    MACHINE_OUTPUT_DOOR_CLOSED = 2,
+    MACHINE_OUTPUT_WORKHOLD_OPEN = 3,
+    MACHINE_OUTPUT_WORKHOLD_CLOSED = 4,
+    MACHINE_OUTPUT_PROCESSING = 5,
+    MACHINE_OUTPUT_NOT_PROCESSING = 6,
+    MACHINE_OUTPUT_END = 7,
+    MACHINE_OUTPUT_ALARM = 8
+} MachineOutput_t;
 
+typedef enum {
+    MACHINE_IDLE, MACHINE_START_DELAY, MACHINE_RUNNING,
+    MACHINE_COMPLETE, MACHINE_ERROR
+} MachineState_t;
+\end{lstlisting}
+
+The robot controller uses inputs 1--4 to request movement of the simulated door and workholding. The simulator then waits for the configured travel time before updating the corresponding position outputs. Inputs 5 and 6 encode the selected program as a two-bit value from 0 to 3. A non-zero code identifies the program for the cycle and can select a program-specific cycle time; code 0 means no program is selected, so a cycle cannot start. Input 7 resets a latched machine alarm. When the start mode is set to Signal, input 8 must also be active to request a cycle. In the automatic Program mode, a non-zero program code itself requests the cycle, and input 8 is not needed.
+
+The outputs provide feedback that the robot controller can use to decide what to do next. Outputs 1 and 2 report whether the door is open or closed, and outputs 3 and 4 report the workholding position. Outputs 5 and 6 report the processing state according to the selected setting: processing, not processing, or both signals. Output 7 reports cycle completion; it can remain on for the complete state, pulse briefly, or be disabled. Output 8 indicates a latched alarm if a required interlock fails, for example if the door is not closed before a cycle or is opened while the machine is running. The robot program can use these feedback signals to wait for movement, processing, or cycle completion, and to detect an interlock error. The Signals settings can invert the logical polarity of the PLC inputs and outputs; the alarm output remains active-high.
+
+Figure \ref{fig:Machine settings screen} shows the Machine settings, which are arranged as a main page and optional groups. The main page enables or disables the door and workholding simulations. Enabling either component reveals its settings group. Each group configures static or pulse control, position feedback (both positions, open only, closed only, or none), simulated travel time, and initial position. In Static mode, the open or closed output stays on while the device is in that position. In Pulse mode, the corresponding output turns on for 100\,ms after movement finishes, then turns off.
+
+At initialization, the program enters the idle state, resets its error and timers, applies the configured initial door and workholding positions, clears the outputs, and requests a screen refresh. Outside a cycle, PLC inputs or the device's panel buttons can operate enabled equipment. Opening and closing are simulated with non-blocking travel timers; the displayed position changes only when the configured travel time has elapsed.
+
+When a start request is accepted, the machine records the selected program code and checks that every enabled door and workholding is closed and not moving. If an interlock is not satisfied, the machine enters the error state instead of starting. Otherwise, it waits for the configured start delay, checks the interlocks again, and then enters the running state for the selected cycle duration. During the cycle, opening or moving required equipment, or receiving an open request, causes a latched error. In the error state, the alarm output is asserted and the process and end outputs are cleared; the not-processing output follows its configured mode. The error is cleared by input 7.
+
+When the cycle timer expires, the machine enters the complete state and updates output 7 according to the selected end-signal mode. In signal-start mode, it returns to idle after the start signal is released. In automatic program-start mode, it returns to idle after the configured finish wait. A start request must be released before the machine is re-armed, preventing the same held request from starting another cycle. The physical emergency-stop button is handled separately from the Machine settings: while it is active, \texttt{Machine\_Process()} returns without advancing the machine logic. The menu reports the current machine phase, door and workholding states, and selected program code; it also displays the specific door or workholding interlock error.
+
+
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6876.JPEG}
+        \caption{Machine settings screen}
+        \label{fig:Machine settings screen}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6877.JPEG}
+        \caption{Machine item screen}
+        \label{fig:Machine item screen}
+    \end{minipage}
+\end{figure}
 
 
 \subsection{Interface Integration and Wiring}
@@ -1369,21 +1502,85 @@ When initialized, the machine program resets its state and error, reads the conf
 %--------------------------------------------------------------------------------------------------
 
 \section{Test and Verification}
+\label{sec:test-verification}
+This section links the requirements in Section \ref{sec:requirements} to repeatable verification cases and the evidence currently reported for the prototype. Testing progressed from individual components to integration with the robot controller running Riflex. The development account also reports manual I/O checks, use of the simulator to test robot software, and a final check after enclosure assembly.
 
-\subsection{Hardware and Component Testing. Module tests(oled,plc shield osv}
-% Verify galvanic isolation, protection mechanisms (short circuit, overvoltage, reverse polarity), 
-% and signal integrity on the 24V digital IO lines.
- Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+The statuses below describe only evidence present in this report; they are not a substitute for a dated test log. ``Partially verified'' means that a related activity is reported, but the result is not recorded at enough detail to demonstrate the full requirement. ``Not demonstrated'' means that this report contains no test result for the requirement. Proposed acceptance checks are included so that outstanding tests can be run and recorded without implying that they have already passed.
 
-\subsection{Performance and Determinism Evaluation (unittest of software)}
-% Measure and document the timing behavior and determinism of the programs, 
- Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+\subsection{Verification Cases and Requirement Traceability}
+\renewcommand{\arraystretch}{1.2}
+\small
+\begin{longtable}{p{1.8cm}p{6.7cm}p{5.7cm}}
+\caption{Requirement-to-test traceability and evidence status}
+\label{tab:requirement-test-traceability}\\
+\toprule
+\textbf{Test / requirement} & \textbf{Verification procedure and acceptance criterion} & \textbf{Evidence currently reported and status}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Test / requirement} & \textbf{Verification procedure and acceptance criterion} & \textbf{Evidence currently reported and status}\\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{Continued on next page}\\
+\endfoot
+\bottomrule
+\endlastfoot
 
-\subsection{Functional Emulation Testing}
-% Test the machine and gripper emulation programs, verifying realistic handshaking, 
-% state feedback, and correct execution against expected operational scenarios.
- Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+TC-01\newline FR-01, FR-02 &
+Exercise each of the 8 24\,V inputs and 8 outputs individually between inactive and active states. Record the channel number, commanded state, observed state at the device and robot controller, and any mismatch. Pass only if all channels respond correctly in both states. Confirm separately whether outputs must support both sourcing and sinking. &
+Manual I/O interaction with the robot controller and the shield's diagnostic LEDs is reported. No channel-by-channel results are recorded. The implementation discussion describes high-side outputs, so support for sinking outputs is not demonstrated. \textbf{Partially verified; requirement/hardware discrepancy to resolve.}\\
+
+TC-02\newline FR-02 &
+Run the Test I/O program. Toggle each input in turn and check its displayed state; then set each output OFF and ON independently and verify the corresponding physical/controller state. Confirm that changing one channel does not change any other channel. &
+The I/O test program and manual robot-controller I/O checks are described, but no per-channel result sheet is included. \textbf{Partially verified.}\\
+
+TC-03\newline FR-03, FR-05 &
+For the Gripper program, test open and close requests separately, with and without a configured part. Record output states during motion and at completion. Repeat with the minimum and maximum configured movement times; confirm the correct final state and that a held request does not trigger repeated movements. &
+Gripper integration with the robot software is reported. The report does not include recorded input/output sequences or measured movement times. \textbf{Partially verified; timing evidence is missing.}\\
+
+TC-04\newline FR-03, FR-05 &
+For the Machine program, exercise a normal cycle and the configured door/workholding interlocks. Also test start delay, cycle completion, alarm entry, and alarm reset where enabled. Record the input sequence and expected/observed outputs and status for each step. &
+Machine behavior was tested with the robot software, but individual scenarios, interlock outcomes, and timing measurements are not recorded. \textbf{Partially verified.}\\
+
+TC-05\newline FR-04 &
+Using only the device controls, select and start each built-in program, stop it, and select another. Verify that only the selected program runs and that outputs from the previous program are cleared or set to a safe state. Separately verify whether a third party can add or replace a program without embedded-development tools. &
+The menu and multiple simulation programs are described as used during integration. No explicit output-cleanup result or third-party replacement exercise is recorded. \textbf{Partially verified; replacement usability is not demonstrated.}\\
+
+TC-06\newline FR-05 &
+Measure the interval from each defined trigger to the corresponding output transition for repeated runs of each program. Compare the observed values with the configured/documented values and state the measurement method, sample count, and tolerance. Pass against a tolerance specified before testing. &
+The firmware uses configurable, non-blocking timers, but no timing measurements, tolerance, or per-program timing results are provided. \textbf{Not demonstrated.}\\
+
+TC-07\newline NFR-01, NFR-02 &
+Verify isolation and protection claims against the expansion-board manufacturer's specifications and the assembled circuit documentation. Any electrical safety or fault-condition testing must use an appropriate controlled setup and the manufacturer's procedure; do not infer a passed fault test from component selection alone. &
+The design section attributes isolation and protection features to the selected expansion board. No independent isolation or protection test results are recorded. \textbf{Design evidence only; not experimentally verified.}\\
+
+TC-08\newline NFR-03 &
+Inspect the final enclosure for secure assembly, accessible and clearly labelled I/O terminals, and practical access to controls and wiring. Record any fit, wiring, or serviceability issues and verify operation after assembly. &
+The enclosure was assembled and the report says the device operated after wiring. The development account also notes cramped wiring and difficult button replacement. \textbf{Partially verified; usability issues remain.}\\
+
+TC-09\newline NFR-04 &
+Ask someone other than the developer to follow the documentation to connect, operate, and modify the device. Record any missing steps or specialist knowledge required. Pass only when the third party completes the tasks using the documentation. &
+The report contains design and implementation descriptions, but no third-party reproduction or operation exercise is recorded. \textbf{Not demonstrated.}\\
+\end{longtable}
+\normalsize
+\renewcommand{\arraystretch}{1.0}
+
+\subsection{Test Setup and Recording Results}
+The reported system-level setup connected the simulator to the robot controller running Riflex. The prototype was first tested on a breadboard and later retested after transfer to the enclosure. For repeatability, each new test run should record the firmware revision, hardware configuration, controller/software version, test date, input sequence, expected result, observed result, and pass/fail outcome. Photos can document the setup, but should supplement rather than replace channel-level results or timing measurements.
+
+For signal tests, record all 8 input and output channels separately instead of reporting only that ``the I/O worked.'' For program tests, record each trigger and the resulting output and status transitions. For timing tests, report measured values and the acceptance tolerance. This makes it possible to distinguish a functional demonstration from measured verification.
+
+\subsection{Verification Summary}
+The available evidence supports that the prototype was powered, its user-interface components were exercised, and it communicated with the robot controller during software integration. It does not yet demonstrate every requirement: channel-by-channel results, deterministic timing measurements, the required sourcing/sinking output behavior, and experimental verification of isolation and protection are absent. The enclosure also has reported wiring and serviceability drawbacks. Therefore, the current evidence demonstrates a working prototype, but is insufficient to claim that all requirements have been fully verified.
+
+
+
+
+
+
 %--------------------------------------------------------------------------------------------------
+
 
 \section{Conclusion}
  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
@@ -1397,6 +1594,104 @@ When initialized, the machine program resets its state and error, reads the conf
 \subsection{How to add Citations and a References Lis}
 
 You can simply upload a \verb|.bib| file containing your BibTeX entries, created with a tool such as JabRef. You can then cite entries from it, like this: \cite{greenwade93}. It will only show up in the entries if it is cited during the document.
+
+
+
+\section{How the project was created}
+This section focuses on testing of the created implementation in the previous section. The testing was done along the way to isolate problems and build on top of each component. This section therefore follows the integration period along with the tests that was done to verify everything was working along the way.
+
+\subsection{Getting familiar with the STM32CubeMX framework}
+This entire project started with downloading the STM32CubeMX framework and getting familir with how to generate code, import it into Visual studio code and flash the device. So before starting the main project i started by flashing a template blinky example that blinked on of the build in leds. This got me familiar with how to set up peripherels, their settings and building and flashing the project. 
+
+\subsection{Adding components}
+To begin the project it made sence to connect and code one peripherel at a time. The OLED screen, the controller, button, user buttons, leds and lastly the PLC IO shield. The easisetst way to start and therefore get familiar with the framework was to connect the simple things such as led and buttons. So instead of using the build in buttons and led i added extern buttons and leds to a breadboard. When i knew how to implement these i went on an expåloration on how to use the oled screen. This required importing a driver for it and starting by writing simple text on screen. Once this was working we needed the controller thumbstick to work so that we later could use the screen as a menu and the controller thumbstick as navigation. Then i got that working aswell. Before combining everything i just tested each individual part seperately to make sure it worked and the most important part was the PLC IO shield. This required some software but also access to 24V IO. To easily test this the PLC shield had built in LED's for each IO that made it easy to get started. Once we could verify that the board was correctly powered we connected the OLED screen and built a small test program for receiving and setting the IO's. This is what later became the IO test program. We connecterd it to the 24V robotcontroller and could from there manually view what was received on their end and therefore confirming that our PLC shield was working correct.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\linewidth]{diagrams/test/IMG_6834.JPEG}
+\caption{Breadboard setup test of individual parts}
+\label{img:Breadboard setup test of individual parts} 
+\end{figure}
+
+
+
+\subsection{Putting everything together}
+Once we had verified every component worked individually it made sense to connect everything togehter on a breadboard and start building the real application. At this stage it required us to define which simulation programs was needed and how to control how to switch between these. From this stage we created some visuals for the oled menu and deciced the UI layout and slowly building everything up from there. We also implemented FreeRTOS and split the peripherels up into tasks. Once this was working, everything for creating the machine and gripper simulation was in place. Making it work together with the robotic software required us to connect to the robotcontroller and running their Riflex software on there. Here we agreed on the behaviour and could easily test the flow of the program since we earlier had esatblished that the IO's was received and set correctly. Once the machine simulation was running we created the gripper simulation program. 
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6841.JPEG}
+        \caption{Breadboard setup connected to the robot controller}
+        \label{img:breadboard-setup-controller-1}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6845.JPEG}
+        \caption{The Robot Arm connected to the robot controller}
+        \label{img:robot-arm}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6842.JPEG}
+        \caption{The test device connected to the robot controller}
+        \label{img:breadboard-setup-controller-2}
+    \end{minipage}
+\end{figure}
+
+
+
+\subsection{Boxing it up}
+At this stage everything was still wired on a breadboard that made it easy to modify the curcuit and small changes was also made along the way. But since we wanted it to be test device for real tests it had to be boxed up and given a smooth design that would take it from mock-up to an actual useable test-device. This required me to 3D design and print a custom enclosure. To get the dimensions correct small test pieces was printed to verify everything fitted well together before printing the entire 3 main pieces.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.33\linewidth]{diagrams/test/IMG_6852.JPEG}
+\caption{Enclosure Print}
+\label{img:Enclosure Print} 
+\end{figure}
+
+\subsection{Wiring it up}
+Once the box was ready we needed to also move from the arduione headers to the zio headers. This meant soldering wires to the correct pins on the MCU development board and connecting them to peripherels. After these changes required us to test each component again to verify it still worked. Some pins also had to be moved to another pin because of their physical placement on the board made it tricky to solder. Once everything had been testing using the new zio pins we needed to connect it inside the box. This meant that we added connectors so that the box potenitallyu could be opened again even though this was only required to change hardware since there was a hole cutout to reprogram the device. Once everything was wired the boxed was closed with screws and ready to be tested again. All conections was good and the device worked as without the box.
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6857.JPEG}
+        \caption{Wiring}
+        \label{img:wiring}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6860.JPEG}
+        \caption{View of the fixed components}
+        \label{img:View of the fixed components}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{diagrams/test/IMG_6859.JPG}
+        \caption{Closed box}
+        \label{img:closed-box}
+    \end{minipage}
+\end{figure}
+
+\subsection{Optimizing the firmware and fixing bugs}
+Now that it was a real test device, we tested it further with their robotic software and found small changes we wanted to modify and also som visual bugs on the oled. This process was itterative until satisfied with the result.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.67\linewidth]{diagrams/test/IMG_6863.JPEG}
+\caption{Closed box testing}
+\label{img:Closed box testing} 
+\end{figure}
+
+\subsection{Potential improvements}
+The main thing that i was unsatisfied with was the physical wiring. The connectors we used was to big and the wires was too stiff and long so everything was squazed togehter and not really suitabhle for being opened again. The buttons was also glued to the middle part of the enclosure making replacing them difficult. Overall the tests verified that this test device i build was working correctly and was useful to the Riact team. This was already visible in the early stages of testing when we discovered some bugs with their software that was found using my test-device.
+Therefore im very satisfied with the solution and the device is usefull for the company in the future. The software architechutre also allows them to easily add a new simulation program iof they need that.
+
 
 
 \bibliographystyle{alpha}
