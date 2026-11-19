@@ -706,7 +706,13 @@ The project-specific firmware is kept in \texttt{App}. Its \texttt{Inc} folder c
 \end{itemize}
 
 \subsubsection{Build System}
-bla bla bla
+The firmware is built with CMake and Ninja using the ARM GNU toolchain. The root \texttt{CMakeLists.txt} defines the firmware as a C11 project and combines the STM32CubeMX-generated startup and peripheral code with the STM32 HAL, FreeRTOS, the SSD1306 display driver, and the application modules in \texttt{App}. This keeps the generated hardware support and third-party components in the build while allowing the application code to remain organized in separate modules.
+
+The toolchain file, \texttt{cmake/gcc-arm-none-eabi.cmake}, selects the \texttt{arm-none-eabi-gcc} cross-compiler and configures it for the STM32F412 Cortex-M4 with hardware floating-point support. It also provides the STM32 flash linker script, \texttt{STM32F412xx\_FLASH.ld}, which determines how the firmware is placed in the microcontroller's memory. The resulting executable is an ELF file.
+
+The CMake presets define separate \texttt{Debug} and \texttt{Release} configurations. Both use Ninja and write their generated build files to \texttt{build/Debug} or \texttt{build/Release}. The Debug configuration compiles without optimization and includes debug information; Release uses size optimization and omits debug information. In Visual Studio Code, the matching configure and build presets can be selected through the CMake Tools extension. The project settings use the STM32Cube-provided CMake tool, and the ARM compiler tools must be available through the STM32Cube toolchain environment.
+
+Building and flashing are separate steps. The ST-Link launch configuration in \texttt{.vscode/launch.json} runs the pre-build action and starts the ST-Link GDB server with the generated firmware ELF, allowing the selected build to be programmed and debugged on the target board.
 
 \subsubsection{Application Startup and FreeRTOS Tasks}
 The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialized first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialized, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
