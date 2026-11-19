@@ -714,6 +714,7 @@ The CMake presets define separate \texttt{Debug} and \texttt{Release} configurat
 
 Building and flashing are separate steps. The ST-Link launch configuration in \texttt{.vscode/launch.json} runs the pre-build action and starts the ST-Link GDB server with the generated firmware ELF, allowing the selected build to be programmed and debugged on the target board.
 
+
 \subsubsection{Application Startup and FreeRTOS Tasks}
 The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialized first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialized, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
 
@@ -1497,11 +1498,37 @@ When the cycle timer expires, the machine enters the complete state and updates 
 \end{figure}
 
 
-\subsection{Interface Integration and Wiring}
-% Explain how the physical 24V digital IO interfaces, level shifters, 
-% and protection mechanisms were integrated and connected with the robot controller.
- Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+\subsection{Enclosure and Hardware Assembly}
+After developing the simulator's hardware and software on the breadboard, the next step was to assemble the components into a self-contained device. The enclosure was 3D-printed to hold the simulator's components. Figure \ref{fig:integration-printed-enclosure} shows the enclosure parts during printing.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\linewidth]{diagrams/test/IMG_6852.JPEG}
+    \caption{Enclosure parts being 3D-printed}
+    \label{fig:integration-printed-enclosure}
+\end{figure}
 
+During assembly, the wiring was moved from the breadboard to the enclosure. The Arduino-header connections used during prototyping were replaced with wires soldered to the appropriate Zio pin headers on the Nucleo board. The display and controller were screwed into their positions in the case, while the buttons and LED were glued in place. Figure \ref{fig:integration-mounted-components} shows the mounted user-interface components, while Figure \ref{fig:integration-internal-wiring} shows the wiring inside the enclosure.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.42\linewidth]{diagrams/test/IMG_6860.JPEG}
+    \caption{Display and user controls mounted in the enclosure}
+    \label{fig:integration-mounted-components}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.58\linewidth]{diagrams/test/IMG_6857.JPEG}
+    \caption{Internal wiring after moving the components into the enclosure}
+    \label{fig:integration-internal-wiring}
+\end{figure}
+
+Once assembly was complete, the case was closed with screws. The wires for the robot-controller I/O were secured in the PLC shield's screw terminals and labelled to identify the connections. Figure \ref{fig:integration-labelled-io} shows the labelled wiring at the controller interface.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.67\linewidth]{diagrams/screen/IMG_6878.JPEG}
+    \caption{Labelled wiring at the robot-controller I/O interface}
+    \label{fig:integration-labelled-io}
+\end{figure}
+As viewed in Figure \ref{fig:integration-labelled-io}, the left terminal block carries ground (GND), the 24\,V supply, and digital inputs 1--8. The right terminal block carries the digital outputs, arranged from output 8 on the left to output 1 on the right.
 %--------------------------------------------------------------------------------------------------
 
 \section{Test and Verification}
@@ -1582,7 +1609,7 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{How it was tested:} A blinky example was flashed to the STM32. Buttons and LEDs were tested on the breadboard, the OLED was tested by displaying text over I\textsuperscript{2}C, the thumbstick was checked for menu input, and the PLC shield's built-in LEDs were observed while output states were commanded.
 \newline
-\textbf{Result:} Each component was individually brought up and its basic function checked before the components were combined. Figure \ref{fig:test-peripheral-bringup} shows the breadboard setup used during this stage. The subsequent integrated I/O test is recorded as TC-01.
+\textbf{Result:} Each component was individually brought up and its basic function checked before the components were combined. Figure \ref{fig:test-peripheral-bringup} shows the breadboard setup used during this stage.
 \begin{figure}[H]
     \centering
     \includegraphics[height=0.32\textheight,keepaspectratio]{diagrams/test/IMG_6834.JPEG}
@@ -1655,7 +1682,6 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
     \caption{Assembled enclosure with controls and menu display}
     \label{fig:test-enclosure}
 \end{figure}
-
 \subsubsection{TC-07: Code handover and extension documentation}
 \label{test-tc07}
 \textbf{What was tested:} Whether the supervisor could inspect the firmware structure and find guidance for extending the simulator with features or additional programs.
