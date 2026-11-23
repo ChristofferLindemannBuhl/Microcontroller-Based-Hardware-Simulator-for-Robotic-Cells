@@ -249,7 +249,7 @@ Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications
 
 \begin{itemize}
     \item \textbf{24V Channel Count and Signaling:} The board fulfills the functional requirement for channel count by providing exactly 8 industrial 24V digital inputs and 8 high-side 24V digital outputs, perfectly matching our target peripheral handshaking requirement.
-    \item \textbf{Galvanic Isolation and SPI Interface:} To meet our non-functional safety requirements, the shield provides full galvanic isolation between the 24V industrial and the 3.3V logic side. Because the board communicates with the MCU strictly through a dedicated SPI bus (and chip-select lines), the MCU never directly touches any high-voltage lines. All I/O state data passes through a galvanic isolation barrier, protecting the microcontroller from voltage surges, ground loops, and electrical noise coming from the robot controller.
+    \item \textbf{SPI Interface and Input Protection:} The shield communicates with the MCU via SPI. Its eight inputs are based on the CLT01-38SQ7, which provides protection and isolation in industrial operating conditions, while its eight outputs use the VNI8200XP high-side solid-state relay. These component-level features do not mean that the entire board provides galvanic isolation between the industrial I/O and the MCU logic side~\cite{x_nucleo_plc01a1_datasheet}.
     \item \textbf{Industrial Protection Mechanisms:} The shield incorporates built-in hardware protections including short-circuit protection, thermal shutdown, overvoltage clamping, and reverse-polarity protection on the power terminals, making the device sturdy enough for lab experiments and factory floor testing.
     \item \textbf{Usability and Diagnostics:} The onboard screw terminals provide clear, labelled connection points for field wiring, while individual status LEDs for every input, output, and alarm state offer instant visual feedback for debugging signals without needing external measurement tools.
 \end{itemize}
@@ -262,8 +262,6 @@ Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications
 \end{figure}
 
 Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side.
-
-The CLT01-38SQ7 is an eight-channel digital-input interface for industrial 24V PLC applications. It detects the 24V input states and converts them into logic signals that can be transferred to the microcontroller side. The device includes configurable input filtering and galvanic isolation, reducing the sensitivity to electrical noise and preventing the 24V field wiring from being connected directly to low-voltage MCU pins. The CLT01-38SQ7 therefore provides the isolated front end for all 8 digital inputs on the expansion board~\cite{clt01_38sq7_datasheet}.
 
 The VNI8200XP is an eight-channel, high-side solid-state power switch for the 8 digital outputs. It receives commands through the board's logic interface and connects or disconnects each 24V load channel on the robot-controller side. The device provides diagnostic reporting and protection functions, including overtemperature shutdown and short-circuit protection, which make it suitable for controlling industrial loads. The VNI8200XP therefore provides the isolated output switching and feedback path used by the 8 PLC outputs~\cite{vni8200xp_datasheet}.
 
@@ -355,9 +353,12 @@ This section focuses on the design of the physical enclosure that holds all comp
 \label{fig:Casing Back View}
 \end{minipage}
 \end{figure}
-Starting with an overall view of the enclosure as seen in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View}. Here we can see the orange screen, gray buttons and the purple controller thumbstick. This top layout gives the user easy access to the screen together with the thumbstick and buttons. When looking at figure \ref{fig:Casing Front View} we can see two holes on the bottom and middle section. The bottom hole is for plugging the device into a computer using a micro-USB. This was made to make sure that even after the device is enclosed, it is still possible to update the firmware if needed at a later point, without disassembling the device.
-The round hole above the square hole is a hole where a physical switch will be inserted to act as an emergency button.
-Looking at figure \ref{fig:Casing Back View} we can see there is a big square hole. This is where the screw terminals of the plc board will be exposed and connected to the robot controller.
+Figures \ref{fig:Casing Front View} and \ref{fig:Casing Back View} show the overall design of the enclosure. The front view shows the orange display, gray buttons and purple controller thumbstick. This layout provides convenient access to the display and user controls. Two openings are visible on the lower and middle sections of the front. The lower opening provides access to the micro-USB connector, allowing the firmware to be updated after assembly without disassembling the enclosure.
+
+The round opening above the square opening is intended for a physical switch that will serve as an emergency stop button.
+
+The back view shows a large square opening that exposes the PLC board's screw terminals for connection to the robot controller.
+
 
 \begin{figure}[H]
 \centering
@@ -401,9 +402,6 @@ The design in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View} 
 The middle case will then be mounted on top of the bottom case. This exposes the screw terminals for connecting to the robot. On the top of the middle case there are cutout 3 big holes, 1 for the OLED display, one for the controller thumbstick and one for the 4 buttons. These items can then be mounted ontop of the middle case with wires running through the middle case down to connect with the main board in the bottom case.
 As a finishing touch, the top case is then mounted ontop of the middle case closing everything together. All the parts have holes in the outskirts to place heat inserts and screw together.
 At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. These are snapfits on top of the buttons so they easily can be placed on when the device is fully assembled.
-
-
-
 
 
 \subsection{Software Architecture and Program Modularity}
@@ -469,7 +467,7 @@ These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\linewidth,h8=0.75\texth8,keepaspectratio]{diagrams/program_runner_lifecycle.png}
+\includegraphics[width=0.95\linewidth,keepaspectratio]{diagrams/program_runner_lifecycle.png}
 \caption{Program selection and execution lifecycle in \emph{ProgramRunnerTask}}
 \label{fig:program_runner_lifecycle}
 \end{figure}
@@ -901,7 +899,7 @@ void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
 }
 \end{lstlisting}
 
-\begin{centre}
+\begin{center}
 \small
 \textbf{Bit layout of the 32-bit menu message}
 
@@ -924,7 +922,7 @@ void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
 \hline
 
 \end{tabular}
-\end{centre}
+\end{center}
 
 The fields in the message provide the menu task with the information needed to display the current view:
 \begin{itemize}
