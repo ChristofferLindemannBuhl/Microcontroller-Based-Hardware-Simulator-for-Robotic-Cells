@@ -23,7 +23,7 @@
 \titleformat{\paragraph}{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
 \titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
 
-\title{Microcontroller-Based Hardware Simulator for Robotic Cells}
+\title{Microcontroller-Based Hardware Emulator for Robotic Cells}
 \author{Christoffer Buhl s211235}
 
 \begin{document}
@@ -69,7 +69,7 @@ Maecenas ac lectus ut sapien feugiat euismod. Pellentesque aliquet elementum fel
 
 Donec in ornare ligula. Quisque malesuada semper elementum. Etiam eros leo, faucibus quis est eu, consequat sagittis urna. Fusce a finibus ante, quis viverra velit. Proin felis ligula, cursus sed varius ac, blandit nec tellus. Nunc egestas convallis ipsum. Mauris sollicitudin ullamcorper mi, nec mattis felis malesuada non. Ut in mattis augue. Aenean interdum diam ornare augue rutrum, sed rhoncus elit pharetra. Nam euismod faucibus arcu, tincidunt ornare eros pulvinar ut. Cras aliquam leo sed viverra condimentum. Vestibulum dictum suscipit malesuada. Curabitur nulla lorem, commodo quis placerat eget, feugiat id sem. Maecenas suscipit, dui eget maximus dapibus, justo purus fermentum purus, non volutpat neque est in eros. In blandit ultrices ipsum ut posuere.
 
-Curabitur dignissim purus ut porta semper. Vivamus aliquam orci vel nisl facilisis maximus. Vivamus malesuada, ligula et mollis scelerisque, orci ligula rutrum erat, quis rutrum lorem massa at enim. Duis sollicitudin sed neque vel vestibulum. Vivamus nec eros enim. Praesent in nisl dictum, semper metus ac, pulvinar ex. Phasellus vel congue lacus. 
+Curabitur dignissim purus ut porta semper. Vivamus aliquam orci vel nisl facilisis maximus. Vivamus malesuada, ligula et mollis scelerisque, orci ligula rutrum erat, quis rutrum lorem massa at enim. Duis sollicitudin sed neque vel vestibulum. Vivamus nec eros enim. Praesent in nisl dictum, semper metus ac, pulvinar ex. Phasellus vel congue lacus.
 \end{abstract}
 
 \newpage
@@ -86,46 +86,54 @@ Curabitur dignissim purus ut porta semper. Vivamus aliquam orci vel nisl facilis
 
 \section{Introduction}
 
-\subsection{Company Introduction}
-Riact makes software for robots. Their selling point is having a digital twin so its possible to simulate the robots behaviour before trying it out in real life. This software is constantly being developed and therefore needs testing. Testing the digital twin is one thing that can be done without robotic equipment. But when the real thing needs to be deployed, it needs to be tested on real robots. On part of this testing is testing the digital 24V IO. The test setup is usually a robotcontroller and a robot cell such as a robotic arm. Since this equipment is expensive, their need for testing without robotic cells are essential. Therefore they requested a simulation device that can be physically connected to a robot controller and simulate being a robotic cell such as a gripper or other things. 
-
 \subsection{Background}
 Industrial automation relies heavily on advanced robotic systems to maintain high efficiency, precision, and flexibility in modern manufacturing. As the complexity of robotic tasks increases, the development and verification of robust robot control software become critical bottlenecks in project timelines. Ensuring that these programs function safely and efficiently before deployment is essential for minimizing costly integration errors on the factory floor.
 
 \subsection{The problem}
-Traditionally, developing and validating robot programs requires the physical presence of the cell's peripheral hardware. In practice, this hardware is frequently expensive, tied up in active production, or delayed in delivery. Consequently, software development and testing are often stalled until the late stages of a project, severely compressing the commissioning window and increasing the risk of unforeseen bugs and hardware damage.
+Traditionally, developing and validating robot programs requires the physical presense of the cell's peripheral hardware. In practice, this hardware is frequently expensive, tied up in active production, or delayed in delivery. Consequently, software development and testing are often stalled until the late stages of a project, severely compressing the commissioning window and increasing the risk of unforeseen bugs and hardware damage.
 
 \subsection{The solution}
-Most cell peripherals (such as machines, grippers, feeders, and fixtures) communicate with the robot-controller through a standardized set of 24\,V digital I/O signals governed by predictable handshake protocols. By accurately reproducing these signals and their timing constraints, the robot controller can be tricked into interacting with a simulated environment. This approach allows comprehensive robot program development and testing to take place long before the physical hardware is available.
+Most cell peripherals (such as machines, grippers, feeders, and fixtures) communicate with the robot-controller through a standardized set of 24V digital I/O signals governed by predictable handshake protocols. By accurately reproducing these signals and their timing constraints, the robot controller can be tricked into interacting with an simulated environment. This approach allows comprehensive robot program development and testing to take place long before the physical hardware is available.
+
+\subsection{Company Introduction}
+The company RiACT robotics makes software for robots. The company offers a digital-twin solution that makes it possible to simulate robot behaviour before testing in real life. This software is continuously developed and therefore requires testing. Testing the digital twin can be done without robotic equipment, but the software must also be tested with real robots before deployment. One part of this testing is verifying the digital 24V IO. A typical test setup consists of a robot controller and a robot cell, such as a robotic arm. Because this equipment is expensive, testing without physical robot cells is essential. RiACT therefore requested an emulation device that can be connected directly to a robot controller and reproduce the behaviour of a robotic cell, such as a gripper or machine.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{diagrams/riflex.png}
+    \caption{Riflex simulation environment}
+    \label{fig:riflex1}
+\end{figure}
+Figure \ref{fig:riflex1} depicts a typical simulation environement of a robotic arm with a gripper and a machine. In the picture there are 2 tables. One with red parts and one with yellow parts. The red parts symbolize the parts before being machined and the yellow parts is the processed parts. A typical cycle consists of the arm gripping a yellow piece and putting it inside the machine. When the part has been processed, the arm grips the finished piece and puts it on the other table. This flow continues until all parts are processed.
 
 %--------------------------------------------------------------------------------------------------
 
 \section{Research Questions and Objectives}
 
 \subsection{Problem Statement and Research Question}
-Main question: To what extent can a microcontroller-based 24\,V I/O emulator replace physical robotic-cell peripherals during the development and validation of robot programs?
+Main question: To what extent can a microcontroller-based 24V I/O emulator replace physical robotic-cell peripherals during the development and validation of robot programs?
 
 Sub-questions:
 \begin{enumerate}
     \item Which properties of a peripheral's I/O behaviour (signal levels, handshake sequence, timing, fault states) must be reproduced for a robot program to be considered validated against the emulator?
-    \item Which hardware architecture satisfies industrial 24\,V I/O requirements such as isolation, protection, and sourcing outputs, within the cost and size constraints of a bench-top device?
+    \item Which hardware architecture satisfies industrial 24V I/O requirements such as isolation, protection, and sourcing outputs, within the cost and size constraints of a bench-top device?
     \item How must the firmware be structured so that device programs are interchangeable by a user without embedded development tooling?
 \end{enumerate}
 
 \subsection{Objective}
-To design, build, and validate a self-contained device that connects to a robot controller over 24\,V digital I/O and runs interchangeable programs, each reproducing the input/output behaviour of a typical cell peripheral.
+To design, build, and validate a self-contained device that connects to a robot controller over 24V digital I/O and runs interchangeable programs, each reproducing the input/output behaviour of a typical cell peripheral.
 
 %--------------------------------------------------------------------------------------------------
 
 \section{Requirements}
 \label{sec:requirements}
-This section outlines the functional and non-functional specifications governing the design, implementation, and evaluation of the emulation system.
+This section outlines the functional and non-functional specifications guiding the design, implementation, and evaluation of the emulation system.
 
 \subsection{Functional Requirements}
-The functional specifications define the operational capabilities and core behavior of the device. 
+The functional specifications define the operational capabilities and core behaviour of the device.
 
 \begin{itemize}
-    \item \textbf{FR-01:} Interface to a robot controller's 24\,V digital I/O, with inputs and sourcing outputs.
+    \item \textbf{FR-01:} Interface to a robot controller's 24V digital I/O, with inputs and sourcing outputs.
     \item \textbf{FR-02:} Channel count sufficient for the selected device programs: 8 inputs and 8 outputs.
     \item \textbf{FR-03:} At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
     \item \textbf{FR-04:} Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
@@ -138,7 +146,7 @@ The non-functional specifications establish the reliability, safety, usability, 
 \begin{itemize}
     \item \textbf{NFR-01:} Galvanic isolation between the robot controller side and the microcontroller side.
     \item \textbf{NFR-02:} Protection against short circuit, overvoltage, and reverse polarity.
-    \item \textbf{NFR-03:} Enclosure suitable for lab bench and cell use, with clearly labelled IO terminals.
+    \item \textbf{NFR-03:} Enclosure suitable for lab bench and cell use, with clearly labelled I/O terminals.
     \item \textbf{NFR-04:} Documentation sufficient for a third party to reproduce, operate, and extend the device.
 \end{itemize}
 
@@ -147,50 +155,25 @@ The non-functional specifications establish the reliability, safety, usability, 
 \section{Analysis}
 \label{sec:analysis}
 
-To turn the requirements from Section \ref{sec:requirements} into a working prototype, we need to break down the system into a few key areas. This section looks at the practical challenges of mixing industrial hardware with low-voltage electronics, and how we need to structure our software to keep everything running smoothly and responsively.
+The simulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, faithful signal sequences for each simulated device, and practical operation by a user.
 
-\subsection{Electrical Interfacing and Operational Context}
-One of the first major hurdles in this project is the electrical mismatch between the robot and our microcontroller (MCU). The industrial robot operates on a 24V standard, which is great for pushing signals over long cables without picking up noise. However, typical MCUs operate at much lower voltages, like 3.3V or 5V. 
+\subsection{I/O Compatibility and Peripheral Behaviour}
+The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V sourcing outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified eight inputs and eight outputs provide the shared signal capacity for the selected simulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
 
-If we were to connect a 24V signal straight to the MCU, it would instantly fry the board. So, we need a reliable way to act as a middleman. We have to step down the 24V signals coming from the robot so the MCU can read them safely, and step up the 3.3V signals coming from the MCU so the robot can understand them. Just using simple resistors or basic transistors isn't enough here; we need proper galvanic isolation (like optocouplers) to physically separate the high-voltage industrial side from our sensitive low-voltage logic. This protects our hardware from ground loops or sudden voltage spikes.
+Electrical compatibility alone is not enough to test a robot program. Each simulated peripheral must produce the signals expected by the controller in the correct order and report meaningful states, such as position, processing, completion, or an alarm. The Gripper and Machine simulations have different handshakes, so their behaviour and configurable cycle times must be represented separately. A manual I/O test is also needed to distinguish wiring or channel problems from errors in a simulation sequence.
 
-The simulator gets its power from the a connected USB.
+\subsection{Standalone Operation and Physical Integration}
+The device is intended for use at a bench or robot cell without requiring an embedded development computer during normal operation. A user must be able to select a simulation, adjust its settings, start or stop it, and understand its current state using the device itself. This calls for a local display and physical controls, with the I/O terminals accessible and clearly identified.
 
-\subsection{Hardware Requirements and Human-Machine Interface}
-When picking the MCU for this project, we have to keep our end goal in mind: we are building a lab tool for testing and rapid prototyping, not a mass-produced consumer gadget where every millimeter of space counts. Because of this, we prioritize flexibility and ease of use over extreme miniaturization. A standard, well-supported development board with an Arduino-style pin layout is perfect for this. It gives us plenty of General Purpose Input/Outputs (GPIOs) and makes it incredibly easy to swap out hardware or expand the system later. We don't need fancy features like Wi-Fi or Bluetooth; we just need a fast, reliable processor that handles I/O consistently.
+The hardware must also be suitable for repeated connection and use outside a breadboard prototype. The enclosure needs to hold the boards and user controls, protect the assembled wiring during normal laboratory use, and leave the field terminals accessible. Firmware updates and hardware changes should remain possible without making routine operation dependent on opening the case.
 
-Beyond the main processor, we also need a way for the user to actually interact with the device. If an engineer has to plug the simulator into a laptop every time they want to switch from testing a "gripper" to testing a "machine," the device loses its convenience on the factory floor. Therefore, we need a built-in user interface consisting of:
-\begin{itemize}
-    \item \textbf{Visual Feedback:} A small, clear screen to display menus, show which program is running, and monitor live I/O status.
-    \item \textbf{Physical Controls:} Intuitive inputs, like a thumbstick and a push-button, so the user can easily navigate menus and trigger events right from the device itself.
-\end{itemize}
+\subsection{Firmware Structure and Timing}
+The firmware has to coordinate the user interface, physical controls, shared I/O, and the active peripheral simulation. Since the programs use the same physical channels, only one simulation should control the outputs at a time. Separating the low-level I/O interface from program-specific state and handshake logic makes the programs easier to switch, test, and extend.
 
-\subsection{Software Architecture and Concurrency}
-To emulate realistic machine and gripper behavior, the software architecture must handle multiple concurrent tasks: polling user inputs, updating the display, and, most importantly, processing high-speed industrial I/O. 
+Timing matters because the robot controller waits for signal transitions during a cycle. The firmware must therefore process each simulation repeatedly and manage delays without allowing display or menu activity to disrupt the I/O workflow. An RTOS can organize these concurrent responsibilities, but task priorities alone do not prove deterministic timing; timing must be assessed against the actual signal sequences and the intended controller workflow.
 
-If these processes were implemented sequentially in a standard "super-loop," blocking functions—such as rendering graphics to a display—could delay I/O responses, violating the deterministic timing requirements of industrial handshake protocols. To solve this, the software must be controlled by a Real-Time Operating System (RTOS). An RTOS allows the software to be divided into independent, prioritized tasks. By assigning the highest priority to the I/O processing and simulation logic, the system guarantees that robotic communication remains deterministic, while lower-priority tasks like UI rendering utilize the remaining CPU idle time.
+These considerations define the scope of the emulator: it can be evaluated as a tool for checking robot-program logic against the implemented I/O sequences, but not as a substitute for testing the physical mechanics or every possible peripheral configuration. They also lead to the design choices presented next: an industrial I/O interface, a locally operated enclosure, and modular firmware with one active simulation at a time.
 
-Keeping the code modular is just as important. We want to organize our software so that different parts don't collide or block eachother. For example, a dedicated UI task should be the only thing allowed to talk to the screen. If other parts of the program want to show something, they have to send a message to the UI task rather than trying to draw to the screen directly.
-
-Finally, state and resource management must be implemented to manage the distinct simulation programs (e.g., machine vs. gripper). Because these simulations share the same physical I/O pins, they cannot be active simultaneously. The software architecture must include a central state-machine mechanism controlled by the UI. This mechanism ensures mutual exclusion, loading only one set of simulation logic into memory at a time and giving it exclusive access to read and write to the peripheral I/O layer.
-
-\subsection{Communication Protocols}
-\label{sub:communication_protocols}
-Each periphal communcaties through a communication protocol.
-
-\begin{itemize}
-    \item \textbf{X-NUCLEO-PLC01A1 Interface (SPI):}
-    The PLC expansion board communicates with the STM32 via the Serial Peripheral Interface (SPI) bus alongside chip-select GPIO lines, as specified by the shield's hardware architecture. Operating over SPI enables full-duplex transfers, allowing output data to be sent to the VNI8200XP driver while reading input states from the CLT01-38SQ7 simultaneously. Interrupt-driven SPI transfers ensure predictable timing without blocking other tasks.
-    
-    \item \textbf{OLED Display Interface (I2C):}
-    The OLED screen connects over the I2C bus using two data wires (SDA and SCL) plus power. To keep display rendering smooth, graphics are prepared in a frame buffer in memory and sent to the screen in quick bursts, preventing visual glitches or flickering.
-    
-    \item \textbf{Thumbstick and Control Input (ADC \& GPIO):}
-    The thumbstick uses two analog axes ($X$ and $Y$) sampled continuously by the MCU's internal Analog-to-Digital Converter (ADC). The $X$-axis controls horizontal movement for navigating between screens or confirming options, while the $Y$-axis handles vertical deflection for scrolling through menu items. The integrated push-button is connected to a digital GPIO pin with an internal pull-up resistor and hardware debouncing logic, triggering an instant interrupt whenever pressed.
-    \item \textbf{PWM}
-    bla bla
- 
-\end{itemize}
 
 
 %--------------------------------------------------------------------------------------------------
@@ -198,7 +181,7 @@ Each periphal communcaties through a communication protocol.
 \section{Design}
 
 \subsection{System-Level Architecture}
-Now that we have established what the system needs to do in Section \ref{sec:analysis}, we can look at how the actual hardware comes together. Before diving into individual components, it helps to take a step back and look at how the main pieces interact.
+The analysis identifies three linked design needs: safe 24V interfacing, standalone operation, and modular simulation logic that shares the I/O channels without conflicting output control. Figure \ref{fig:system_overview} shows how the selected hardware is organized around the microcontroller; the following sections describe the components and software architecture in detail.
 
 \begin{figure}[H]
 \centering
@@ -207,10 +190,7 @@ Now that we have established what the system needs to do in Section \ref{sec:ana
 \label{fig:system_overview}
 \end{figure}
 
-Figure \ref{fig:system_overview} shows the overall layout of the hardware system, with individual components examined in further detail in the following section. At the center of the architecture is the microcontroller unit (MCU), which acts as the central processing unit to coordinate all system operations. To implement user interaction and cell selection, an OLED display provides visual feedback for menu navigation, which is managed via physical control inputs consisting of a thumbstick joystick and  push-buttons. 
-\newline
-
-For industrial communication, a dedicated 24V I/O interface connects the simulator to the industrial robot, allowing it to handle 24V signals safely without exposing the low-voltage MCU to potentially damaging voltage levels. The PLC shield is powered by the robot cell’s 24V power supply, which feeds the I/O interface directly. A USB cable connected to the MCU powers the board and is also used to program it.
+The layout centres on the MCU, with the OLED and physical controls providing local user interaction. The I/O interface connects the simulator to the robot controller's 24V I/O. It is powered from the robot cell's 24V supply, while USB powers and provides a programming connection to the MCU. The following sections describe the selected components in more detail.
 
 
 \subsection{Individual Parts and their Architecture}
@@ -226,9 +206,9 @@ The central processor needs enough memory and speed to run our RTOS, manage the 
 \label{fig:stm32-nucleo-board}
 \end{figure}
 
-For this application, we selected the STM32 Nucleo-144 development board (shown in Figure \ref{fig:stm32-nucleo-board}). It offers plenty of processing power and a generous number of GPIO pins. While a smaller board like the Nucleo-64 could technically run the basic code, picking the Nucleo-144 gave us extra headroom and pin availability, making future expansion much easier.
+For this application, we selected the STM32 Nucleo-144 development board (shown in Figure \ref{fig:stm32-nucleo-board})~\cite{nucleo_f412zg_datasheet,stm32f412zg_datasheet}. It offers plenty of processing power and a generous number of GPIO pins. While a smaller board like the Nucleo-64 could technically run the basic code, picking the Nucleo-144 gave us extra headroom and pin availability, making future expansion much easier.
 
-The STM32 platform was an obvious choice because of its strong community support, solid development tools, and proven reliability in embedded applications. Using a standard development board also drastically sped up prototyping, since its standardized headers made connecting peripherals quick and straightforward. 
+The STM32 platform was an obvious choice because of its strong community support, solid development tools, and proven reliability in embedded applications. Using a standard development board also drastically sped up prototyping, since its standardized headers made connecting peripherals quick and straightforward.
 
 
 \begin{figure}[H]
@@ -263,7 +243,7 @@ Another important detail is that, its header layout allowed us to plug an off-th
     \end{minipage}
 \end{figure}
 
-To safely interface our low-voltage board with the robot's 24V signals, we selected the X-NUCLEO-PLC01A1 industrial I/O expansion board (shown in Figure \ref{fig:X-NUCLEO-PLC01A1}). Instead of designing a custom PCB from scratch with optocouplers and level shifters, which would have consumed valuable development time and increased the risk of hardware failure during testing, this shield provided an off-the-shelf, pre-certified industrial solution. As shown in Figure \ref{fig:X-NUCLEO-PLC-STM32-PLUGGED}, it mounts directly onto the STM32 Nucleo board using standardized Arduino UNO R3 headers, giving us a clean, robust, and plug-and-play architecture without loose wires or breadboards.
+To safely interface our low-voltage board with the robot's 24V signals, we selected the X-NUCLEO-PLC01A1 industrial I/O expansion board~\cite{x_nucleo_plc01a1_datasheet} (shown in Figure \ref{fig:X-NUCLEO-PLC01A1}). Instead of designing a custom PCB from scratch with optocouplers and level shifters, which would have consumed valuable development time and increased the risk of hardware failure during testing, this shield provided an off-the-shelf, pre-certified industrial solution. As shown in Figure \ref{fig:X-NUCLEO-PLC-STM32-PLUGGED}, it mounts directly onto the STM32 Nucleo board using standardized Arduino UNO R3 headers, giving us a clean, robust, and plug-and-play architecture without loose wires or breadboards.
 
 Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications outlined in Section \ref{sec:requirements}:
 
@@ -281,7 +261,11 @@ Importantly, the X-NUCLEO-PLC01A1 directly satisfies all hardware specifications
 \label{fig:plc-pinout-layout}
 \end{figure}
 
-Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side. The CLT01-38SQ7 handles digital inputs by stepping down incoming 24V signals into MCU-friendly logic levels with noise filtering and galvanic isolation. For outputs, the VNI8200XP solid-state high-side driver safely controls up to 8 24V outputs. Because these ICs pass data to and from the MCU over a digital SPI interface as shown in figure \ref{fig:hardware-software-layout description}, the microcontroller logic is kept completely isolated from the 24V industrial domain.
+Figure \ref{fig:plc-pinout-layout} shows how the expansion board is laid out internally. It relies on two dedicated STMicroelectronics integrated chips to handle the high-voltage side.
+
+The CLT01-38SQ7 is an eight-channel digital-input interface for industrial 24V PLC applications. It detects the 24V input states and converts them into logic signals that can be transferred to the microcontroller side. The device includes configurable input filtering and galvanic isolation, reducing the sensitivity to electrical noise and preventing the 24V field wiring from being connected directly to low-voltage MCU pins. The CLT01-38SQ7 therefore provides the isolated front end for all 8 digital inputs on the expansion board~\cite{clt01_38sq7_datasheet}.
+
+The VNI8200XP is an eight-channel, high-side solid-state power switch for the 8 digital outputs. It receives commands through the board's logic interface and connects or disconnects each 24V load channel on the robot-controller side. The device provides diagnostic reporting and protection functions, including overtemperature shutdown and short-circuit protection, which make it suitable for controlling industrial loads. The VNI8200XP therefore provides the isolated output switching and feedback path used by the 8 PLC outputs~\cite{vni8200xp_datasheet}.
 
 \begin{figure}[H]
 \centering
@@ -301,7 +285,7 @@ To keep the simulator convenient on the factory floor, users should be able to p
 \begin{minipage}[b]{0.49\textwidth}
 \centering
 \includegraphics[width=1\linewidth]{diagrams/OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11.jpg}
-\caption{SSD1306 Oled 2.42" display}
+\caption{SSD1306 OLED 2.42-inch display}
 \label{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}
 \end{minipage}
 \hfill
@@ -314,11 +298,11 @@ To keep the simulator convenient on the factory floor, users should be able to p
 \end{minipage}
 \end{figure}
 
-For visual feedback, we chose a 2.42-inch OLED display (Figure \ref{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}) using the I2C protocol. It gives high contrast and clear readability from wide viewing angles, and a size that makes text easy to read. For input, we pair it with a standard thumbstick joystick with an integrated push-button (Figure \ref{fig:thumbstick}), which provides intuitive menu navigation.
+For visual feedback, we chose a 2.42-inch OLED display~\cite{ssd1306_datasheet} (Figure \ref{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}) using the I2C protocol. It gives high contrast and clear readability from wide viewing angles, and a size that makes text easy to read. For input, we pair it with a standard thumbstick joystick with an integrated push-button (Figure \ref{fig:thumbstick}), which provides intuitive menu navigation.
 
 
 \subsubsection{Buttons and LED}
-To add manual controls to the simulator, 4 buttons will be added to the system. Besideds that a bigger button will also be added functioning as an emergency stop. To view the state of the E-stop button a red LED will also be added.
+To add manual controls to the simulator, 4 buttons are included in the system. In addition, a larger button functions as an emergency stop. A red LED indicates the state of the E-stop button.
 \begin{figure}[H]
 \centering
 % Første figur til venstre (Bredere minipage til teksten, mindre billede indeni)
@@ -348,7 +332,7 @@ To add manual controls to the simulator, 4 buttons will be added to the system. 
 
 
 \subsection{Physical Enclosure}
-This section focusses on the design of the physical enclosure that will hold all the parts together and create a barrier so that it comes together as one device that is protected when used for tests in the field or workshop. These will be designed in the 3D CAD program Onshape and 3D printed.
+This section focuses on the design of the physical enclosure that holds all components together and protects the assembled device during field or workshop testing. The enclosure is designed in the 3D CAD program Onshape and 3D printed.
 
 \begin{figure}[H]
 \centering
@@ -368,7 +352,7 @@ This section focusses on the design of the physical enclosure that will hold all
 \label{fig:Casing Back View}
 \end{minipage}
 \end{figure}
-Starting with an overall view of the enclosure as seen in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View}. Here we can see the orange screen, grey buttons and the purple controller thumbstick. This top layout gives the user easy access to the screens togehter with the thumbstick and buttons. When looking at figure \ref{fig:Casing Front View} we can see two holes on the bottom and middle section. The bottom hole is for pluggin the device into a computer using a micro usb. This was made to make sure that even after the device is enclosed, it is still possible to update the firmware if needed at a later point, without deassembling the device.
+Starting with an overall view of the enclosure as seen in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View}. Here we can see the orange screen, gray buttons and the purple controller thumbstick. This top layout gives the user easy access to the screens together with the thumbstick and buttons. When looking at figure \ref{fig:Casing Front View} we can see two holes on the bottom and middle section. The bottom hole is for plugging the device into a computer using a micro-USB. This was made to make sure that even after the device is enclosed, it is still possible to update the firmware if needed at a later point, without disassembling the device.
 The round hole above the square hole is a hole where a physical switch will be inserted to act as an emergency button.
 Looking at figure \ref{fig:Casing Back View} we can see there is a big square hole. This is where the screw terminals of the plc board will be exposed and connected to the robot controller.
 
@@ -410,8 +394,8 @@ Looking at figure \ref{fig:Casing Back View} we can see there is a big square ho
 \end{minipage}
 \end{figure}
 
-The design in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View} is made up of 3 main parts as depcicted in figure \ref{fig:Case Bottom}, \ref{fig:Case Middle} and \ref{fig:Case Top}. The bottom case holds the microcontroller with the plc shield mounted ontop of it. The bottom case has holes in the bottom so that the board can be physically mounted to the case using heat inserts and screws.
-The middle case will then be mounted on top of the bottom case. This exposes the screw terminals for connecting to the robot. On the top of the middle case there are cutout 3 big holes, 1 for the oled display, one for the controller thumbstick and one for the 4 buttons. These items can then be mounted ontop of the middle case with wires running through the middle case down to connect with the main board in the bottom case.
+The design in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View} is made up of 3 main parts as depicted in figure \ref{fig:Case Bottom}, \ref{fig:Case Middle} and \ref{fig:Case Top}. The bottom case holds the microcontroller with the plc shield mounted ontop of it. The bottom case has holes in the bottom so that the board can be physically mounted to the case using heat inserts and screws.
+The middle case will then be mounted on top of the bottom case. This exposes the screw terminals for connecting to the robot. On the top of the middle case there are cutout 3 big holes, 1 for the OLED display, one for the controller thumbstick and one for the 4 buttons. These items can then be mounted ontop of the middle case with wires running through the middle case down to connect with the main board in the bottom case.
 As a finishiong touch, the top case is then mounted ontop of the middle case closing everything together. All the parts have holes in the outskirts to place heat inserts and screw together.
 At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. These are snapfits on top of the buttons so they easily can be placed on when the device is fully assembled.
 
@@ -434,11 +418,11 @@ Building directly upon the hardware infrastructure established in the previous s
 \end{figure}
 Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available simulation programs, such as the machine, gripper or io-test modules.
 
-Hovering over a program and pressing right on the thumbpad selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thubmstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
+Hovering over a program and pressing right on the thumbstick selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thumbstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
 
 \subsubsection{Program Structure using a Real Time Operating System}
 \label{design_programStructure}
-To achieve this behavior, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
+To achieve this behaviour, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS~\cite{freertos_datasheet} has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
 
 
 \begin{figure}[H]
@@ -448,9 +432,9 @@ To achieve this behavior, the software requires a modular design capable of hand
 \label{fig:high_level_system_architecture}
 \end{figure}
 
-Figure \ref{fig:high_level_system_architecture} illustrates a high-level overview of the program structure and runtime lifecycle. Execution begins in `main.c`, where hardware peripherals and core system components are initialized before handing control over to the RTOS scheduler. Once started, the scheduler manages task execution based on priority and frequency.
+Figure \ref{fig:high_level_system_architecture} illustrates a high-level overview of the program structure and runtime lifecycle. Execution begins in `main.c`, where hardware peripherals and core system components are initialised before handing control over to the RTOS scheduler. Once started, the scheduler manages task execution based on priority and frequency.
 
-The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialization function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
+The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialisation function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
 \begin{itemize}
     \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
     \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
@@ -460,26 +444,6 @@ The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `
 
 Inter-task communication is established using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize simulation progress with the user interface and physical hardware states.
 
-
-\subsubsection{Software structure}
-Each of the tasks in the previous section \ref{design_programStructure} will be designed in its seperate source and header files to keep everything apart. Each of the tasks \emph{MenuTask}, \emph{ControllerTask} and \emph{PlcIoTask} has its own seperate source and header files. As depicted in figure \ref{fig:files_and_functions} each of these depends on lower level functionality. 
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=1\linewidth]{diagrams/files_and_functions.jpg}
-\caption{High-Level System Architecture}
-\label{fig:files_and_functions}
-\end{figure}
-
-\emph{Menu.c} relies on the imported ssd1306 driver that features the neceassary low level tools to use the connected Oled display using i2c. The \emph{ControllerTask} consists of 3 different files: 
-\begin{itemize}
-    \item \textbf{controller.c}: This handles the controller thumbstick and uses ADC. 
-    \item \textbf{button.c}: This handles all the connected buttons and uses the GPIO.
-    \item \textbf{led.c}: This handles the emergency LED and uses PWM.
-\end{itemize}
-These are all used in the \emph{ControllerTask} but are seperated into seperate files to make the code modular. \emph{plc\_io.c} handles the communication with the X-NUCLEO-PLC01A1 shield.
-
-Each file has a minimum of an Init and process function. The init initialises everything needed the first time the task is run and the process continously runs during execution of the given task. Each seperate file also consists of other functions that help make the code more readable. This will be discussed in more detail in the implementation part \ref{implementation}
 
 \subsubsection{Software structure}
 The firmware is divided into modules according to their responsibilities. This keeps the user interface, physical controls, industrial I/O, and simulation logic separate, while allowing them to work together through defined interfaces. Figure \ref{fig:files_and_functions} shows the main application modules and the lower-level functionality they use.
@@ -498,7 +462,7 @@ The firmware is divided into modules according to their responsibilities. This k
     \item \textbf{led.c}: Controls the emergency-status LED using PWM.
 \end{itemize}
 
-These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The simulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behavior to be changed without duplicating the low-level communication with the shield.
+These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The simulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behaviour to be changed without duplicating the low-level communication with the shield.
 
 \begin{figure}[H]
 \centering
@@ -509,14 +473,14 @@ These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.
 
 As seen in figure \ref{fig:program_runner_lifecycle} the available simulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no simulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one simulation program controls the shared PLC I/O at a time.
 
-Each simulation follows a common initialization and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
+Each simulation follows a common initialisation and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
 
-The following section describes the behavior and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
+The following section describes the behaviour and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
 
 \subsubsection{{Simulation programs}}
 The software will have 3 simulation programs that can test different functionalitis on the robot. Before simulation an advanced robot sequence program it is useful to quickly establish that every connection from the robot to our simulator device works and both ends can receive and send inputs/outputs.
 
-\paragraph{IO test program}
+\paragraph{I/O test program}
 This simulation program serves as a manual testing tool for verifying connections and testing different I/O configurations. It lets the user individually check or configure each I/O point to fit their specific use case. The program captures all robot outputs and displays them on screen as either ON or OFF, allowing users to trigger outputs from their robot software and verify that everything works correctly. It also handles inputs to the robot controller, letting users choose which signals to set ON or OFF directly within the setup and monitor them on screen. Ultimately, this makes it easy to manually trigger specific inputs and confirm that the robot behaves as expected.
 
 \paragraph{Gripper}
@@ -560,7 +524,17 @@ processing. The simulation focuses on the signals exchanged during this
 sequence: opening and closing the door, opening and closing the workholding
 that holds the part, and indicating when the machine is processing. Processing
 is represented by a configurable wait. While the robot moves the part between
-the table and the machine, the simulation waits for the next request.
+the table and the machine, the simulation waits for the next request. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{diagrams/riflex.png}
+    \caption{Riflex simulation environment}
+    \label{fig:riflex}
+\end{figure}
+
+Figure \ref{fig:riflex} shows a screenshot of Riflex. This is a simulated environement of a gripper and a machine. Riflex is running on the robot controller that our simulator is connected to. This means that it is our signals that controls the IO's in the simulated scene.
+
 
 The program uses all 8 inputs and outputs to control and report the
 simulated cycle.
@@ -613,7 +587,7 @@ robot then removes the part and the cycle can begin again.
 
 The simulation checks for unsafe conditions during the cycle. For example,
 if the door opens while the machine is processing, the simulation reports an
-error and stops the cycle until the error is reset. This behavior represents
+error and stops the cycle until the error is reset. This behaviour represents
 how a real machine can prevent operation when an unsafe condition occurs.
 
 For a demonstration of this cycle refer to appendix x.
@@ -628,7 +602,7 @@ For a demonstration of this cycle refer to appendix x.
 
 \subsection{Hardware Schematic and Connections}
 \label{subsec: Hardware Schematic and Connections}
-Bringing together the individual subsystems into a hardware architecture requires consideration of communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the RiACT industrial robot, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
+Bringing together the individual subsystems into a hardware architecture requires consideration of communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the industrial robot, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
 
 \begin{figure}[H]
 \centering
@@ -636,7 +610,7 @@ Bringing together the individual subsystems into a hardware architecture require
 \caption{Complete system schematic and wiring overview}
 \label{fig:Full_Schematic}
 \end{figure}
-In the middle is the STM32 miocrocontroller. Everything is connected to this. To the right side we have the Oled display that is connected with 4 pins. VDD and GND powers the oled display and it runs on 3.3V. For communication, the oled display uses the I2C communication protocol. This requires SCL and SDA. SCL is the Serial Clock line (used to synchronize the data transfer between the microcontroller and the display) and SDA is the Serial Data line (used to actually transmit the data back and forth). Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the oled display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage are connected to PC0 and PA3 which is set up as ADC. This means they take the analog voltage and converts it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. There is an emergency button that will act as a switch meaning when the button is clicked it will stay ON until pressed again. The 4 buttons are regular push buttons that will unclick when the user is no longer holding it down. All these are connected to ground and a GPIO pin. The GPIO's are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
+In the middle is the STM32 microcontroller. Everything is connected to this. To the right side we have the OLED display that is connected with 4 pins. VDD and GND powers the OLED display and it runs on 3.3V. For communication, the OLED display uses the I2C communication protocol. This requires SCL and SDA. SCL is the Serial Clock line (used to synchronize the data transfer between the microcontroller and the display) and SDA is the Serial Data line (used to actually transmit the data back and forth). Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the OLED display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs produce a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage is connected to PC0 and PA3 which is set up as ADC. This means they convert the analog voltage it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. The emergency button acts as a latch: when pressed, it remains ON until pressed again. The 4 buttons are momentary push buttons that return to their unpressed state when released. All these are connected to ground and a GPIO pin. The GPI/O signals are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
 
 \begin{figure}[H]
 \centering
@@ -645,19 +619,19 @@ In the middle is the STM32 miocrocontroller. Everything is connected to this. To
 \label{fig:PLC SPI connection}
 \end{figure}
 
-The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. The communication with the plc board happens through the spi communication protocol. Therefore we need the 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
+The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. Communication with the PLC board uses through the spi communication protocol. It requires 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
 
 These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
 
-The PLC board is responsible for connecting to the robot controller from RIACT. These are connected with 24V, GND, 8 inputs and 8 outputs.
+The PLC board connects the robot controller to the simulator. These are connected with 24V, GND, 8 inputs and 8 outputs.
 
 
 
 \subsection{Firmware Development and Modular Software Structure}
-This section describes the firmware tools, code organization, and application modules. The STM32CubeMX generated hardware support is kept separate from the project-specific firmware: initialization and vendor support code reside in \texttt{Core} and \texttt{Drivers}, while application modules and simulation programs are implemented under \texttt{App}.
+This section describes the firmware tools, code organization, and application modules. The STM32CubeMX generated hardware support is kept separate from the project-specific firmware: initialisation and vendor support code reside in \texttt{Core} and \texttt{Drivers}, while application modules and simulation programs are implemented under \texttt{App}.
 
 \subsubsection{Development Tools}
-The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is used to configure the STM32 peripherals and generate the initialization code. STMicroelectronics describes STM32CubeMX as ``a graphical tool that simplifies the configuration of STM32 products, and generates the corresponding initialization code through a guided step-by-step process.''\cite{stmicroelectronics_stm32cubemx}
+The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is used to configure the STM32 peripherals and generate the initialisation code. STMicroelectronics describes STM32CubeMX as ``a graphical tool that simplifies the configuration of STM32 products, and generates the corresponding initialisation code through a guided step-by-step process.''\cite{stmicroelectronics_stm32cubemx}
 
 \begin{figure}[H]
 \centering
@@ -667,7 +641,7 @@ The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is
 
 \centering
 \includegraphics[width=1\linewidth]{diagrams/cubemx/cubemx_gpio.jpg}
-\caption{Graphical Interface for modifying GPIO's}
+\caption{Graphical Interface for modifying GPI/O signals}
 \label{fig:cubemx_gpio}
 \end{figure}
 
@@ -716,7 +690,7 @@ Building and flashing are separate steps. The ST-Link launch configuration in \t
 
 
 \subsubsection{Application Startup and FreeRTOS Tasks}
-The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialized first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialized, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
+The firmware startup sequence is defined in \texttt{main.c}. The HAL is initialised first, followed by the system clock and the peripherals used by the application. The RTOS kernel is then initialised, and \texttt{MX\_FREERTOS\_Init()} creates the RTOS objects and application tasks before \texttt{osKernelStart()} starts task scheduling. The sequence is shown in Listing \ref{lst:application-startup}; after the scheduler starts, the main function does not perform the application's normal processing.
 
 The tasks and shared RTOS objects are configured in \texttt{freertos.c} using the CMSIS-RTOS API. The task priorities are set as follows:
 \begin{itemize}
@@ -727,7 +701,7 @@ The tasks and shared RTOS objects are configured in \texttt{freertos.c} using th
 \end{itemize}
 The stack sizes are specified in bytes in the task attributes. These priorities determine the relative scheduling order when tasks are ready to run. The 16-entry \texttt{MenuQueue} carries menu updates, while \texttt{ssd1306\_dma\_sem} is used to coordinate OLED DMA transfers.
 
-Each task entry function initializes its module once and then repeatedly performs its assigned work. Listing \ref{lst:task-entry-functions} shows the menu task loop. 
+Each task entry function initialises its module once and then repeatedly performs its assigned work. Listing \ref{lst:task-entry-functions} shows the menu task loop.
 \begin{lstlisting}[
     language=C,
     caption={Application and RTOS startup sequence in main.c},
@@ -770,7 +744,7 @@ int main(void)
 
 \begin{lstlisting}[
     language=C,
-    caption={Example of the initialization and processing loop for the menu task},
+    caption={Example of the initialisation and processing loop for the menu task},
     label={lst:task-entry-functions},
     basicstyle=\ttfamily\small,
     numbers=left,
@@ -816,13 +790,13 @@ void StartProgramRunTask(void *argument)
 \end{lstlisting}
 
 \subsubsection{Controller}
-The controller is implemented in \texttt{controller.c}, with its public functions declared in \texttt{controller.h}. It translates joystick and button input into menu navigation, setting changes, and requests to start or stop a simulation. At task startup, the LED and button modules are initialized before \texttt{Controller\_Init()}; the task then repeatedly processes button, LED, and controller input.
+The controller is implemented in \texttt{controller.c}, with its public functions declared in \texttt{controller.h}. It translates joystick and button input into menu navigation, setting changes, and requests to start or stop a simulation. At task startup, the LED and button modules are initialised before \texttt{Controller\_Init()}; the task then repeatedly processes button, LED, and controller input.
 
 \paragraph{Initialization}
-\texttt{Controller\_Init()} initializes the shared program settings, starts continuous ADC sampling of the joystick axes using DMA, and sends the initial menu state. The ADC DMA buffer is arranged with the $Y$-axis reading in slot 0 and the $X$-axis reading in slot 1.
+\texttt{Controller\_Init()} initialises the shared program settings, starts continuous ADC sampling of the joystick axes using DMA, and sends the initial menu state. The ADC DMA buffer is arranged with the $Y$-axis reading in slot 0 and the $X$-axis reading in slot 1.
 \begin{lstlisting}[
     language=C,
-    caption={Controller initialization},
+    caption={Controller initialisation},
     label={lst:controller-init},
     basicstyle=\ttfamily\small,
     numbers=left,
@@ -844,7 +818,7 @@ void Controller_Init(void)
 \end{lstlisting}
 
 \paragraph{Input processing}
-\texttt{Controller\_Process()} runs once per controller-task iteration. It reads the latest ADC values and takes any pending controller-button press, then converts the joystick readings into vertical and horizontal directions. Readings below 500 or above 3500 produce a direction; after each movement, that axis must return to the center range (1500--2500) before another movement is accepted. The button module handles button debouncing and event collection separately, keeping input handling in the task rather than performing menu operations in an interrupt.
+\texttt{Controller\_Process()} runs once per controller-task iteration. It reads the latest ADC values and takes any pending controller-button press, then converts the joystick readings into vertical and horizontal directions. Readings below 500 or above 3500 produce a direction; after each movement, that axis must return to the centre range (1500--2500) before another movement is accepted. The button module handles button debouncing and event collection separately, keeping input handling in the task rather than performing menu operations in an interrupt.
 
 The controller applies vertical movement, horizontal movement, and a button click in sequence. Each input handler reports whether it changed the view or setting. If any handler reports a change, the controller sends one menu update after processing all inputs, then waits 10\,ms before the next iteration:
 \begin{lstlisting}[
@@ -924,7 +898,7 @@ void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
 }
 \end{lstlisting}
 
-\begin{center}
+\begin{centre}
 \small
 \textbf{Bit layout of the 32-bit menu message}
 
@@ -947,7 +921,7 @@ void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting,
 \hline
 
 \end{tabular}
-\end{center}
+\end{centre}
 
 The fields in the message provide the menu task with the information needed to display the current view:
 \begin{itemize}
@@ -1020,7 +994,7 @@ uint8_t screen = (uint8_t)(msg >> 24);
 \paragraph{Interpreting the settings fields}
 Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies 8 bit positions. 8 bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
 
-\begin{center}
+\begin{centre}
 \small
 \textbf{Bit layout of the settings field (bits 21--2)}
 
@@ -1039,7 +1013,7 @@ Bits 21--2 form a 20-bit settings field. From most to least significant, it cont
 \multicolumn{8}{c|}{Setting-row index} \\
 \hline
 \end{tabular}
-\end{center}
+\end{centre}
 
 \begin{table}[H]
     \centering
@@ -1103,10 +1077,10 @@ Bits 21--2 form a 20-bit settings field. From most to least significant, it cont
 \end{table}
 
 \paragraph{Initialization}
-The Menu task calls \texttt{Menu\_Init()} once before its processing loop. This initializes the SSD1306 display driver. The view state is kept inside \texttt{Menu\_Process()} so the menu task retains the last selected screen and item between messages.
+The Menu task calls \texttt{Menu\_Init()} once before its processing loop. This initialises the SSD1306 display driver. The view state is kept inside \texttt{Menu\_Process()} so the menu task retains the last selected screen and item between messages.
 \begin{lstlisting}[
     language=C,
-    caption={Menu display initialization},
+    caption={Menu display initialisation},
     label={lst:menu-init},
     basicstyle=\ttfamily\small,
     numbers=left,
@@ -1182,7 +1156,7 @@ The PLC I/O module, implemented in \texttt{plc\_io.c}, provides the connection b
 The PLC I/O task calls \texttt{PlcIo\_Init()} once before entering its processing loop. Initialization creates a mutex to protect the shared input and output registers, enables the PLC output drivers, and leaves both SPI chip-select lines inactive. The task entry point then calls \texttt{PlcIo\_Process()} continuously:
 \begin{lstlisting}[
     language=C,
-    caption={PLC I/O task initialization and loop},
+    caption={PLC I/O task initialisation and loop},
     label={lst:plcio-task},
     basicstyle=\ttfamily\small,
     numbers=left,
@@ -1239,10 +1213,10 @@ The PLC I/O task does not send a menu message when an input changes. It only upd
 
 \subsection{Software Simulation Programs}
 
-Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialization function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behavior.
+Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialisation function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behaviour.
 
 \subsubsection{Program Settings}
-Each simulation program has settings that let the user configure its behavior from the device menu. The settings are defined in a descriptor array for that program. Each descriptor provides the setting name, its available options, and the default option. An option has a label shown in the menu and a value used by the program. The selected option index identifies an entry in the list; it is not necessarily the same as the value used by the program.
+Each simulation program has settings that let the user configure its behaviour from the device menu. The settings are defined in a descriptor array for that program. Each descriptor provides the setting name, its available options, and the default option. An option has a label shown in the menu and a value used by the program. The selected option index identifies an entry in the list; it is not necessarily the same as the value used by the program.
 
 For example, the Gripper's ``Open time'' setting displays labels such as ``1s'' and ``2s'', while the program receives the corresponding time in seconds. In the descriptor below, \texttt{5} is the number of available options, and \texttt{1} is the default option index. This selects the second entry, ``2s'', whose program value is \texttt{2}.
 \begin{lstlisting}[
@@ -1272,7 +1246,7 @@ const ProgramSettingDescriptor_t Gripper_Settings[] = {
 \end{lstlisting}
 
 \paragraph{Initialization and stored selections}
-At startup, \texttt{ProgramSettings\_Init()} checks the setting descriptors and initializes each setting to its default option. The selected options are held in RAM separately for each program and setting; they are not saved when the device is powered off, so the defaults are restored after a restart.
+At startup, \texttt{ProgramSettings\_Init()} checks the setting descriptors and initialises each setting to its default option. The selected options are held in RAM separately for each program and setting; they are not saved when the device is powered off, so the defaults are restored after a restart.
 
 \begin{lstlisting}[
     language=C,
@@ -1339,7 +1313,7 @@ movement_duration_ms =
         PROGRAM_GRIPPER, GRIPPER_SETTING_OPEN_TIME) * 1000U;
 \end{lstlisting}
 
-The same settings interface is used by all three programs. Test I/O uses it to set each output, Gripper uses it to configure its starting position and movement times, and Machine uses it to configure equipment and cycle behavior. The following subsections describe how each program uses its settings and PLC signals.
+The same settings interface is used by all three programs. Test I/O uses it to set each output, Gripper uses it to configure its starting position and movement times, and Machine uses it to configure equipment and cycle behaviour. The following subsections describe how each program uses its settings and PLC signals.
 
 
 
@@ -1351,19 +1325,19 @@ The Test I/O program is implemented in \texttt{test\_io.c}. It provides 8 indepe
     \begin{minipage}[b]{0.48\linewidth}
         \centering
         \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6872.JPEG}
-        \caption{Test IO settings screen}
-        \label{fig:Test IO settings screen}
+        \caption{Test I/O settings screen}
+        \label{fig:test-io-settings-screen}
     \end{minipage}
     \hfill
     \begin{minipage}[b]{0.48\linewidth}
         \centering
         \includegraphics[angle=90, width=\linewidth]{diagrams/screen/IMG_6873.JPEG}
-        \caption{Test IO item screen}
-        \label{fig:Test IO item screen}
+        \caption{Test I/O item screen}
+        \label{fig:test-io-item-screen}
     \end{minipage}
 \end{figure}
 
-Figures \ref{fig:Test IO settings screen} and \ref{fig:Test IO item screen} show the settings and item screens for the Test I/O simulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
+Figures \ref{fig:Test I/O settings screen} and \ref{fig:Test I/O item screen} show the settings and item screens for the Test I/O simulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
 
 On each call to \texttt{TestIo\_Process()}, the program checks all 8 inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied. If a setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
 
@@ -1371,7 +1345,7 @@ On each call to \texttt{TestIo\_Process()}, the program checks all 8 inputs and 
 The Gripper program is implemented in \texttt{gripper.c}. It uses PLC Inputs 1 and 2 as activate and deactivate requests. The program detects rising edges on these inputs and converts them into close or open commands, respectively. Its three used outputs indicate open, closed with a part, and closed without a part; outputs 4--8 are explicitly held off.
 
 
-The Gripper settings (Figure \ref{fig:Gripper settings screen}) configure its starting position, whether a part is present, and the time required to open and close. When initialized, the program records the current request inputs, clears its movement state, turns unused outputs off, and sets the outputs for the configured starting position.
+The Gripper settings (Figure \ref{fig:Gripper settings screen}) configure its starting position, whether a part is present, and the time required to open and close. When initialised, the program records the current request inputs, clears its movement state, turns unused outputs off, and sets the outputs for the configured starting position.
 
 A rising edge on input 1 requests closing; a rising edge on input 2 requests opening. A held input therefore issues only one command. The corresponding panel buttons can also request opening or closing and take priority over PLC input edges. The program ignores requests that would not change the current position. When a movement starts, it clears the position outputs and starts a non-blocking timer. The selected open or close time determines when the movement ends; the program then sets the output for the new position. If the part setting is enabled, the closed-with-part output is used, otherwise the closed-without-part output is used. Outputs 4--8 are kept off while the program runs.
 
@@ -1472,7 +1446,7 @@ The outputs provide feedback that the robot controller can use to decide what to
 
 Figure \ref{fig:Machine settings screen} shows the Machine settings, which are arranged as a main page and optional groups. The main page enables or disables the door and workholding simulations. Enabling either component reveals its settings group. Each group configures static or pulse control, position feedback (both positions, open only, closed only, or none), simulated travel time, and initial position. In Static mode, the open or closed output stays on while the device is in that position. In Pulse mode, the corresponding output turns on for 100\,ms after movement finishes, then turns off.
 
-At initialization, the program enters the idle state, resets its error and timers, applies the configured initial door and workholding positions, clears the outputs, and requests a screen refresh. Outside a cycle, PLC inputs or the device's panel buttons can operate enabled equipment. Opening and closing are simulated with non-blocking travel timers; the displayed position changes only when the configured travel time has elapsed.
+At initialisation, the program enters the idle state, resets its error and timers, applies the configured initial door and workholding positions, clears the outputs, and requests a screen refresh. Outside a cycle, PLC inputs or the device's panel buttons can operate enabled equipment. Opening and closing are simulated with non-blocking travel timers; the displayed position changes only when the configured travel time has elapsed.
 
 When a start request is accepted, the machine records the selected program code and checks that every enabled door and workholding is closed and not moving. If an interlock is not satisfied, the machine enters the error state instead of starting. Otherwise, it waits for the configured start delay, checks the interlocks again, and then enters the running state for the selected cycle duration. During the cycle, opening or moving required equipment, or receiving an open request, causes a latched error. In the error state, the alarm output is asserted and the process and end outputs are cleared; the not-processing output follows its configured mode. The error is cleared by input 7.
 
@@ -1528,7 +1502,8 @@ Once assembly was complete, the case was closed with screws. The wires for the r
     \caption{Labelled wiring at the robot-controller I/O interface}
     \label{fig:integration-labelled-io}
 \end{figure}
-As viewed in Figure \ref{fig:integration-labelled-io}, the left terminal block carries ground (GND), the 24\,V supply, and digital inputs 1--8. The right terminal block carries the digital outputs, arranged from output 8 on the left to output 1 on the right.
+As viewed in Figure \ref{fig:integration-labelled-io}, the left terminal block carries ground (GND), the 24V supply, and digital inputs 1--8. The right terminal block carries the digital outputs, arranged from output 8 on the left to output 1 on the right.
+
 %--------------------------------------------------------------------------------------------------
 
 \section{Test and Verification}
@@ -1542,7 +1517,7 @@ This section describes the tests performed during development and relates their 
 \hline
 \textbf{ID} & \textbf{Requirement} & \textbf{ID} & \textbf{Requirement}\\
 \hline
-FR-01 & 24\,V I/O; sourcing outputs & NFR-01 & Galvanic isolation\\
+FR-01 & 24V I/O; sourcing outputs & NFR-01 & Galvanic isolation\\
 \hline
 FR-02 & 8 inputs and 8 outputs & NFR-02 & Short-circuit, overvoltage, and reverse-polarity protection\\
 \hline
@@ -1556,7 +1531,7 @@ FR-05 & Deterministic, documented timing & & \\
 \normalsize
 
 \subsection{Peripheral Bring-Up}
-Before integrating the hardware on a breadboard, each peripheral was brought up and checked individually. A basic blinky example was first flashed to confirm the STM32 development environment and programming workflow. External buttons and LEDs were then connected and tested through GPIO. The OLED was checked by displaying text over I\textsuperscript{2}C, and the thumbstick was checked as an input for menu navigation. Finally, the PLC shield was powered from 24\,V and its built-in LEDs were used to confirm that commanded output states appeared on the expected channels. The individual checks established that the components and their basic interfaces worked before they were combined; the integrated PLC I/O test is described in TC-01 below.
+Before integrating the hardware on a breadboard, each peripheral was brought up and checked individually. A basic blinky example was first flashed to confirm the STM32 development environment and programming workflow. External buttons and LEDs were then connected and tested through GPIO. The OLED was checked by displaying text over I\textsuperscript{2}C, and the thumbstick was checked as an input for menu navigation. Finally, the PLC shield was powered from 24V and its built-in LEDs were used to confirm that commanded output states appeared on the expected channels. The individual checks established that the components and their basic interfaces worked before they were combined; the integrated PLC I/O test is described in TC-01 below.
 
 \subsection{Verification Matrix}
 
@@ -1589,7 +1564,7 @@ TC-03 & FR-04 & Have the supervisor select, start, and switch between programs. 
 \hline
 TC-04 & FR-05 & Run complete simulation cycles in Riflex using configured timings. & Timing worked in the tested workflow; no manual measurements. Functional check only. \hyperref[test-tc04]{Details}\\
 \hline
-TC-05 & NFR-01, NFR-02 & Power the PLC shield at 24\,V and check that the MCU continues operating. & MCU operated; isolation and fault protection were not tested. Limited check. \hyperref[test-tc05]{Details}\\
+TC-05 & NFR-01, NFR-02 & Power the PLC shield at 24V and check that the MCU continues operating. & MCU operated; isolation and fault protection were not tested. Limited check. \hyperref[test-tc05]{Details}\\
 \hline
 TC-06 & NFR-03 & Inspect the closed enclosure for laboratory use. & Supervisor considered it suitable; durability was not tested. Inspected. \hyperref[test-tc06]{Details}\\
 \hline
@@ -1619,9 +1594,9 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 
 \subsubsection{TC-01: PLC I/O channels}
 \label{test-tc01}
-\textbf{What was tested:} The eight 24\,V outputs and eight inputs, including whether the channels could be operated independently.
+\textbf{What was tested:} The eight 24V outputs and eight inputs, including whether the channels could be operated independently.
 \newline
-\textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24\,V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: simulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the simulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
+\textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: simulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the simulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
 \newline
 \textbf{Result:} All eight outputs and inputs responded as expected, and the selected channels did not affect one another. The test passed both on the breadboard and after final assembly. Figure \ref{fig:test-io-setup} shows the breadboard device connected to the robot controller during I/O testing.
 \begin{figure}[H]
@@ -1635,7 +1610,7 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \label{test-tc02}
 \textbf{What was tested:} One representative operating cycle for each simulation, including its expected sequence and I/O response.
 \newline
-\textbf{How it was tested:} Short cycles were run with the robot controller and Riflex. Initial tests revealed display issues and behavior that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
+\textbf{How it was tested:} Short cycles were run with the robot controller and Riflex. Initial tests revealed display issues and behaviour that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
 \newline
 \textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device. Figure \ref{fig:test-assembled-device} shows the simulator connected for robot-controller testing.
 \begin{figure}[H]
@@ -1661,11 +1636,11 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \newline
 \textbf{Result:} The cycles worked within the expected workflow in the tested setup. This is a functional observation, not a quantitative verification of timing accuracy or determinism.
 
-\subsubsection{TC-05: 24\,V power-up observation}
+\subsubsection{TC-05: 24V power-up observation}
 \label{test-tc05}
-\textbf{What was tested:} Whether the microcontroller continued to operate when the PLC shield was powered at 24\,V.
+\textbf{What was tested:} Whether the microcontroller continued to operate when the PLC shield was powered at 24V.
 \newline
-\textbf{How it was tested:} The PLC shield was supplied with 24\,V and the MCU's operation was observed.
+\textbf{How it was tested:} The PLC shield was supplied with 24V and the MCU's operation was observed.
 \newline
 \textbf{Result:} The MCU continued to operate. This limited check does not verify galvanic isolation or short-circuit, overvoltage, or reverse-polarity protection.
 
@@ -1707,131 +1682,9 @@ The tests confirmed the basic function of the individual peripherals, all eight 
 
 \section{Conclusion}
  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
- 
-  
+
+
   Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
-
-
-\section{Example}
-
-\subsection{How to add Citations and a References Lis}
-
-You can simply upload a \verb|.bib| file containing your BibTeX entries, created with a tool such as JabRef. You can then cite entries from it, like this: \cite{greenwade93}. It will only show up in the entries if it is cited during the document.
-
-
-
-\section{How the project was created}
-This section focuses on testing of the created implementation in the previous section. The testing was done along the way to isolate problems and build on top of each component. This section therefore follows the integration period along with the tests that was done to verify everything was working along the way.
-
-\subsection{Getting familiar with the STM32CubeMX framework}
-This entire project started with downloading the STM32CubeMX framework and getting familir with how to generate code, import it into Visual studio code and flash the device. So before starting the main project i started by flashing a template blinky example that blinked on of the build in leds. This got me familiar with how to set up peripherels, their settings and building and flashing the project. 
-
-\subsection{Adding components}
-To begin the project it made sence to connect and code one peripherel at a time. The OLED screen, the controller, button, user buttons, leds and lastly the PLC IO shield. The easisetst way to start and therefore get familiar with the framework was to connect the simple things such as led and buttons. So instead of using the build in buttons and led i added extern buttons and leds to a breadboard. When i knew how to implement these i went on an expåloration on how to use the oled screen. This required importing a driver for it and starting by writing simple text on screen. Once this was working we needed the controller thumbstick to work so that we later could use the screen as a menu and the controller thumbstick as navigation. Then i got that working aswell. Before combining everything i just tested each individual part seperately to make sure it worked and the most important part was the PLC IO shield. This required some software but also access to 24V IO. To easily test this the PLC shield had built in LED's for each IO that made it easy to get started. Once we could verify that the board was correctly powered we connected the OLED screen and built a small test program for receiving and setting the IO's. This is what later became the IO test program. We connecterd it to the 24V robotcontroller and could from there manually view what was received on their end and therefore confirming that our PLC shield was working correct.
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.5\linewidth]{diagrams/test/IMG_6834.JPEG}
-\caption{Breadboard setup test of individual parts}
-\label{img:Breadboard setup test of individual parts} 
-\end{figure}
-
-
-
-\subsection{Putting everything together}
-Once we had verified every component worked individually it made sense to connect everything togehter on a breadboard and start building the real application. At this stage it required us to define which simulation programs was needed and how to control how to switch between these. From this stage we created some visuals for the oled menu and deciced the UI layout and slowly building everything up from there. We also implemented FreeRTOS and split the peripherels up into tasks. Once this was working, everything for creating the machine and gripper simulation was in place. Making it work together with the robotic software required us to connect to the robotcontroller and running their Riflex software on there. Here we agreed on the behaviour and could easily test the flow of the program since we earlier had esatblished that the IO's was received and set correctly. Once the machine simulation was running we created the gripper simulation program. 
-
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6841.JPEG}
-        \caption{Breadboard setup connected to the robot controller}
-        \label{img:breadboard-setup-controller-1}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6845.JPEG}
-        \caption{The Robot Arm connected to the robot controller}
-        \label{img:robot-arm}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6842.JPEG}
-        \caption{The test device connected to the robot controller}
-        \label{img:breadboard-setup-controller-2}
-    \end{minipage}
-\end{figure}
-
-
-
-\subsection{Boxing it up}
-At this stage everything was still wired on a breadboard that made it easy to modify the curcuit and small changes was also made along the way. But since we wanted it to be test device for real tests it had to be boxed up and given a smooth design that would take it from mock-up to an actual useable test-device. This required me to 3D design and print a custom enclosure. To get the dimensions correct small test pieces was printed to verify everything fitted well together before printing the entire 3 main pieces.
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.33\linewidth]{diagrams/test/IMG_6852.JPEG}
-\caption{Enclosure Print}
-\label{img:Enclosure Print} 
-\end{figure}
-
-\subsection{Wiring it up}
-Once the box was ready we needed to also move from the arduione headers to the zio headers. This meant soldering wires to the correct pins on the MCU development board and connecting them to peripherels. After these changes required us to test each component again to verify it still worked. Some pins also had to be moved to another pin because of their physical placement on the board made it tricky to solder. Once everything had been testing using the new zio pins we needed to connect it inside the box. This meant that we added connectors so that the box potenitallyu could be opened again even though this was only required to change hardware since there was a hole cutout to reprogram the device. Once everything was wired the boxed was closed with screws and ready to be tested again. All conections was good and the device worked as without the box.
-\begin{figure}[H]
-    \centering
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6857.JPEG}
-        \caption{Wiring}
-        \label{img:wiring}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6860.JPEG}
-        \caption{View of the fixed components}
-        \label{img:View of the fixed components}
-    \end{minipage}
-    \hfill
-    \begin{minipage}[b]{0.32\textwidth}
-        \centering
-        \includegraphics[width=\linewidth]{diagrams/test/IMG_6859.JPG}
-        \caption{Closed box}
-        \label{img:closed-box}
-    \end{minipage}
-\end{figure}
-
-\subsection{Optimizing the firmware and fixing bugs}
-Now that it was a real test device, we tested it further with their robotic software and found small changes we wanted to modify and also som visual bugs on the oled. This process was itterative until satisfied with the result.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.67\linewidth]{diagrams/test/IMG_6863.JPEG}
-\caption{Closed box testing}
-\label{img:Closed box testing} 
-\end{figure}
-
-\subsection{Potential improvements}
-The main thing that i was unsatisfied with was the physical wiring. The connectors we used was to big and the wires was too stiff and long so everything was squazed togehter and not really suitabhle for being opened again. The buttons was also glued to the middle part of the enclosure making replacing them difficult. Overall the tests verified that this test device i build was working correctly and was useful to the Riact team. This was already visible in the early stages of testing when we discovered some bugs with their software that was found using my test-device.
-Therefore im very satisfied with the solution and the device is usefull for the company in the future. The software architechutre also allows them to easily add a new simulation program iof they need that.
-
-
-\newpage
-My test thoughts:
-
-Første test var at verificere at vores inputs og outputs kunne sendes og modtages korrekt hos robotcontrolleren. Første skridt var at vi kiggede på de indbyggede led'er på plc boardet og kunne her bekræfte at softwaren så rigtig ud og de rigtige led'er blev tændt ifht hvilke outputs vi satte. Dette betød at vi ikke var forbundet til robot controlelren endnu men blot havde connected 24V så PLC boardet var ON og dermed kunne vi sætte alle outputs ON og se alle outputs led'erne tænde. Efterfølgende forbandt vi alle 8 inputs og alle 8 outputs til robot controlleren. Denne robotcontroller var connected til en ipad som viste alle inputs og outputs fra robotens side. Her kunne vi bekræfte at den modtog alle 8 outputs fra vores enhed. Derefter kunne vi sætte alle outputs fra robotten side ON og der kunne vi hermed se at all 8 inputs på vores enhed var ON. Herefter skiftede vi nogle af dem on og off for at se at ingen af dem påvirkede hinanden og det virkede. Nu havde vi altså bekræftet at alle IO's virkede. Denne test blev udført inden machine og gripper var implementeret.
-
-Efterfølgende testede vi både gripper og machine simuleringsprogrammerne. Her kørte vi korte tests for at se at en cycle gjorde som forventet. Disse tests viste små visuel bugs og ting som ikke var defineret ordentligt med suporviseren. Disse ting blev justeret og testet igen. Efter denne test havde vi bevist at 1 cycle virkede for henholdsvis machine og gripper.
-
-EFterfølgende blev vores enhed sat i vores enclosure. Nu var det tid til at teste alt igen. Begge ovenstående tests blev kørt igen og passerede. Dvs vores skift fra breadboard til vores final setup med lodninger og inde i kassen passed.
-
-Efterfølgende fik jeg min suporvisor til at starte simuleringen helt selv hvor jeg blot observerede. Han ændrede nogle settings så det matchede det software setup han havde lavet i Riflex og startede en simulering på 30 minutter hvor 20 parts skulle igennem en cycle. Alle parts blev processed og testen passede. Dvs en lang test også bestod.
-
-Isoleringen ifht det elektriske blev ikke som sådan tested. Det eneste der blev tested var at PLC shieldet fik 24V og vores MCU fungerede stadig. 
-
-Suporviser kiggede også på mit enclosure og vurderede at alt var lukket til og det kunne bruges til test i et lab. Der blev ikke lavet nogle durabulity tests da vi ikke ville risikere at ødelægge noget.
-
-Ifht timing blev det verificeret af at køre de fulde simuleringsprogrammer. Dvs der ikke blev lavet nogle manuelle målinger af timings.
 
 
 \bibliographystyle{alpha}
