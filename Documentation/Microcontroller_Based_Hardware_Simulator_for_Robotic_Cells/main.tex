@@ -93,10 +93,10 @@ Industrial automation relies heavily on advanced robotic systems to maintain hig
 Traditionally, developing and validating robot programs requires the physical presense of the cell's peripheral hardware. In practice, this hardware is frequently expensive, tied up in active production, or delayed in delivery. Consequently, software development and testing are often stalled until the late stages of a project, severely compressing the commissioning window and increasing the risk of unforeseen bugs and hardware damage.
 
 \subsection{The solution}
-Most cell peripherals (such as machines, grippers, feeders, and fixtures) communicate with the robot-controller through a standardized set of 24V digital I/O signals governed by predictable handshake protocols. By accurately reproducing these signals and their timing constraints, the robot controller can be tricked into interacting with an simulated environment. This approach allows comprehensive robot program development and testing to take place long before the physical hardware is available.
+Most cell peripherals (such as machines, grippers, feeders, and fixtures) communicate with the robot-controller through a standardized set of 24V digital I/O signals governed by predictable handshake protocols. By accurately reproducing these signals and their timing constraints, the robot controller can interact with an emulated environment. This approach allows comprehensive robot program development and testing to take place long before the physical hardware is available.
 
 \subsection{Company Introduction}
-The company RiACT robotics makes software for robots. The company offers a digital-twin solution that makes it possible to simulate robot behaviour before testing in real life. This software is continuously developed and therefore requires testing. Testing the digital twin can be done without robotic equipment, but the software must also be tested with real robots before deployment. One part of this testing is verifying the digital 24V IO. A typical test setup consists of a robot controller and a robot cell, such as a robotic arm. Because this equipment is expensive, testing without physical robot cells is essential. RiACT therefore requested an emulation device that can be connected directly to a robot controller and reproduce the behaviour of a robotic cell, such as a gripper or machine.
+RiACT Robotics develops software for robots, including Riflex, a simulation program that lets users simulate robot behaviour before testing it in real life. This software is continuously developed and therefore requires testing. Testing the simulation can be done without robotic equipment, but the software must also be tested with real robots before deployment. One part of this testing is verifying the digital 24V I/O. A typical test setup consists of a robot controller and a robot cell, such as a robotic arm. Because this equipment is expensive, testing without physical robot cells is essential. RiACT therefore requested an emulator that can be connected directly to a robot controller and reproduce the I/O behaviour of robotic-cell peripherals, such as a gripper or machine. In this report, \emph{emulator} refers to the project device and its firmware, while \emph{simulation} refers to Riflex and its virtual robotic environment.
 
 \begin{figure}[H]
     \centering
@@ -155,24 +155,24 @@ The non-functional specifications establish the reliability, safety, usability, 
 \section{Analysis}
 \label{sec:analysis}
 
-The simulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, faithful signal sequences for each simulated device, and practical operation by a user.
+The emulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, faithful signal sequences for each emulated device, and practical operation by a user.
 
-\subsection{I/O Compatibility and Peripheral Behaviour}
-The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V sourcing outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified eight inputs and eight outputs provide the shared signal capacity for the selected simulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
+\subsection{IO Compatibility and Peripheral Behaviour}
+The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V sourcing outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified eight inputs and eight outputs provide the shared signal capacity for the selected emulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
 
-Electrical compatibility alone is not enough to test a robot program. Each simulated peripheral must produce the signals expected by the controller in the correct order and report meaningful states, such as position, processing, completion, or an alarm. The Gripper and Machine simulations have different handshakes, so their behaviour and configurable cycle times must be represented separately. A manual I/O test is also needed to distinguish wiring or channel problems from errors in a simulation sequence.
+Electrical compatibility alone is not enough to test a robot program. Each emulated peripheral must produce the signals expected by the controller in the correct order and report meaningful states, such as position, processing, completion, or an alarm. The Gripper and Machine emulations have different handshakes, so their behaviour and configurable cycle times must be represented separately. A manual I/O test is also needed to distinguish wiring or channel problems from errors in an emulation sequence.
 
 \subsection{Standalone Operation and Physical Integration}
-The device is intended for use at a bench or robot cell without requiring an embedded development computer during normal operation. A user must be able to select a simulation, adjust its settings, start or stop it, and understand its current state using the device itself. This calls for a local display and physical controls, with the I/O terminals accessible and clearly identified.
+The device is intended for use at a bench or robot cell without requiring an embedded development computer during normal operation. A user must be able to select an emulation program, adjust its settings, start or stop it, and understand its current state using the device itself. This calls for a local display and physical controls, with the I/O terminals accessible and clearly identified.
 
 The hardware must also be suitable for repeated connection and use outside a breadboard prototype. The enclosure needs to hold the boards and user controls, protect the assembled wiring during normal laboratory use, and leave the field terminals accessible. Firmware updates and hardware changes should remain possible without making routine operation dependent on opening the case.
 
 \subsection{Firmware Structure and Timing}
-The firmware has to coordinate the user interface, physical controls, shared I/O, and the active peripheral simulation. Since the programs use the same physical channels, only one simulation should control the outputs at a time. Separating the low-level I/O interface from program-specific state and handshake logic makes the programs easier to switch, test, and extend.
+The firmware has to coordinate the user interface, physical controls, shared I/O, and the active peripheral emulation. Since the programs use the same physical channels, only one emulation program should control the outputs at a time. Separating the low-level I/O interface from program-specific state and handshake logic makes the programs easier to switch, test, and extend.
 
-Timing matters because the robot controller waits for signal transitions during a cycle. The firmware must therefore process each simulation repeatedly and manage delays without allowing display or menu activity to disrupt the I/O workflow. An RTOS can organize these concurrent responsibilities, but task priorities alone do not prove deterministic timing; timing must be assessed against the actual signal sequences and the intended controller workflow.
+Timing matters because the robot controller waits for signal transitions during a cycle. The firmware must therefore process each emulation program repeatedly and manage delays without allowing display or menu activity to disrupt the I/O workflow. An RTOS can organize these concurrent responsibilities, but task priorities alone do not prove deterministic timing; timing must be assessed against the actual signal sequences and the intended controller workflow.
 
-These considerations define the scope of the emulator: it can be evaluated as a tool for checking robot-program logic against the implemented I/O sequences, but not as a substitute for testing the physical mechanics or every possible peripheral configuration. They also lead to the design choices presented next: an industrial I/O interface, a locally operated enclosure, and modular firmware with one active simulation at a time.
+These considerations define the scope of the emulator: it can be evaluated as a tool for checking robot-program logic against the implemented I/O sequences, but not as a substitute for testing the physical mechanics or every possible peripheral configuration. They also lead to the design choices presented next: an industrial I/O interface, a locally operated enclosure, and modular firmware with one active emulation program at a time.
 
 
 
@@ -181,7 +181,7 @@ These considerations define the scope of the emulator: it can be evaluated as a 
 \section{Design}
 
 \subsection{System-Level Architecture}
-The analysis identifies three linked design needs: safe 24V interfacing, standalone operation, and modular simulation logic that shares the I/O channels without conflicting output control. Figure \ref{fig:system_overview} shows how the selected hardware is organized around the microcontroller; the following sections describe the components and software architecture in detail.
+The analysis identifies three linked design needs: safe 24V interfacing, standalone operation, and modular emulation logic that shares the I/O channels without conflicting output control. Figure \ref{fig:system_overview} shows how the selected hardware is organized around the microcontroller; the following sections describe the components and software architecture in detail.
 
 \begin{figure}[H]
 \centering
@@ -190,7 +190,7 @@ The analysis identifies three linked design needs: safe 24V interfacing, standal
 \label{fig:system_overview}
 \end{figure}
 
-The layout centres on the MCU, with the OLED and physical controls providing local user interaction. The I/O interface connects the simulator to the robot controller's 24V I/O. It is powered from the robot cell's 24V supply, while USB powers and provides a programming connection to the MCU. The following sections describe the selected components in more detail.
+The layout centres on the MCU, with the OLED and physical controls providing local user interaction. The I/O interface connects the emulator to the robot controller's 24V I/O. It is powered from the robot cell's 24V supply, while USB powers and provides a programming connection to the MCU. The following sections describe the selected components in more detail.
 
 
 \subsection{Individual Parts and their Architecture}
@@ -277,7 +277,7 @@ The VNI8200XP is an eight-channel, high-side solid-state power switch for the 8 
 
 \subsubsection{Display and Control buttons}
 
-To keep the simulator convenient on the factory floor, users should be able to pick programs and view live status right on the device without bringing out a laptop.
+To keep the emulator convenient on the factory floor, users should be able to pick programs and view live status right on the device without bringing out a laptop.
 
 \begin{figure}[H]
 \centering
@@ -302,7 +302,7 @@ For visual feedback, we chose a 2.42-inch OLED display~\cite{ssd1306_datasheet} 
 
 
 \subsubsection{Buttons and LED}
-To add manual controls to the simulator, 4 buttons are included in the system. In addition, a larger button functions as an emergency stop. A red LED indicates the state of the E-stop button.
+To add manual controls to the emulator, 4 buttons are included in the system. In addition, a larger button functions as an emergency stop. A red LED indicates the state of the E-stop button.
 \begin{figure}[H]
 \centering
 % Første figur til venstre (Bredere minipage til teksten, mindre billede indeni)
@@ -405,7 +405,7 @@ At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. 
 
 \subsection{Software Architecture and Program Modularity}
 
-Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific simulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output simulation programs.
+Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific emulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output emulation programs.
 
 
 \subsubsection{User Interface}
@@ -416,13 +416,13 @@ Building directly upon the hardware infrastructure established in the previous s
 \caption{UI state machine}
 \label{fig:ui_state_machine}
 \end{figure}
-Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available simulation programs, such as the machine, gripper or io-test modules.
+Figure \ref{fig:ui_state_machine} illustrates the user interface state machine. When the system boots up, the OLED screen displays a main menu that is navigated using the controller's thumbstick, which is mapped into four directional inputs: up, down, left, and right. The up and down directions are used to scroll through available emulation programs, such as the machine, gripper or I/O-test modules.
 
-Hovering over a program and pressing right on the thumbstick selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thumbstick initiates the simulation for the selected program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different simulation.
+Hovering over a program and pressing right on the thumbstick selects it, prompting the OLED screen to display overview information regarding that specific program's settings. Here it is possible to modify the settings using the controller button. Scroll through the settings using up and down and click into each item to change the value using left or right. Click the button again to save it. To return to the main menu from this overview, the user simply presses left. Alternatively, pressing right on the thumbstick starts the selected emulation program with the specified settings and updates the display accordingly. Once the user wants to quit the program, pressing left stops the program, allowing the user to either run it again with new settings or navigate back to the main menu to select a different emulation program.
 
 \subsubsection{Program Structure using a Real Time Operating System}
 \label{design_programStructure}
-To achieve this behaviour, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct simulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS~\cite{freertos_datasheet} has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
+To achieve this behaviour, the software requires a modular design capable of handling display updates, controller input, industrial 24V inputs/outputs, and distinct emulation programs. To ensure full modularity, isolation, and reliable execution, a Real-Time Operating System (RTOS) is implemented to manage system resources and schedule execution flow. Specifically, FreeRTOS~\cite{freertos_datasheet} has been selected, allowing the application logic to be partitioned into independent, concurrent tasks.
 
 
 \begin{figure}[H]
@@ -439,14 +439,14 @@ The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `
     \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
     \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
     \item \textbf{PlcIoTask}: Manages the low-level interface and state for the industrial inputs and outputs.
-    \item \textbf{ProgramRunnerTask}: Executes the currently selected simulation program. By isolating simulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, simulation logic interacts directly with `PlcIoTask` to safely request and update states.
+    \item \textbf{ProgramRunnerTask}: Executes the currently selected emulation program. By isolating emulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, emulation logic interacts directly with `PlcIoTask` to safely request and update states.
 \end{itemize}
 
-Inter-task communication is established using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize simulation progress with the user interface and physical hardware states.
+Inter-task communication is established using queues and messaging. For instance, when `ControllerTask` receives an input that requires a visual update, it queues a message for `MenuTask` to process when scheduled. Similarly, `ProgramRunnerTask` communicates asynchronously with both `MenuTask` and `PlcIoTask` to synchronize emulation progress with the user interface and physical hardware states.
 
 
 \subsubsection{Software structure}
-The firmware is divided into modules according to their responsibilities. This keeps the user interface, physical controls, industrial I/O, and simulation logic separate, while allowing them to work together through defined interfaces. Figure \ref{fig:files_and_functions} shows the main application modules and the lower-level functionality they use.
+The firmware is divided into modules according to their responsibilities. This keeps the user interface, physical controls, industrial I/O, and emulation logic separate, while allowing them to work together through defined interfaces. Figure \ref{fig:files_and_functions} shows the main application modules and the lower-level functionality they use.
 
 \begin{figure}[H]
 \centering
@@ -462,7 +462,7 @@ The firmware is divided into modules according to their responsibilities. This k
     \item \textbf{led.c}: Controls the emergency-status LED using PWM.
 \end{itemize}
 
-These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The simulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behaviour to be changed without duplicating the low-level communication with the shield.
+These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.c} provides the interface to the X-NUCLEO-PLC01A1 expansion board. The emulation programs are kept separate from these shared modules: each program has its own source file and uses the PLC I/O interface to read inputs and update outputs. This allows program-specific behaviour to be changed without duplicating the low-level communication with the shield.
 
 \begin{figure}[H]
 \centering
@@ -471,20 +471,20 @@ These controller modules are used by \emph{ControllerTask}, while \emph{plc\_io.
 \label{fig:program_runner_lifecycle}
 \end{figure}
 
-As seen in figure \ref{fig:program_runner_lifecycle} the available simulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no simulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one simulation program controls the shared PLC I/O at a time.
+As seen in figure \ref{fig:program_runner_lifecycle} the available emulation programs are the I/O test, gripper, and machine programs. The user selects a program from the menu and confirms the start from its settings screen. The \emph{ControllerTask} then passes the selected program identifier to \texttt{ProgramRun\_Start()}. Rather than creating a separate RTOS task for each program, the firmware uses one \emph{ProgramRunnerTask}. This task is suspended while no emulation is running; when resumed, it checks the selected identifier and dispatches execution to the matching program. This design ensures that only one emulation program controls the shared PLC I/O at a time.
 
-Each simulation follows a common initialisation and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare that simulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the simulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
+Each emulation program follows a common initialisation and processing pattern. When the runner starts, it calls the selected program's \texttt{Init} function once to prepare the emulation. It then calls the program's \texttt{Process} function repeatedly, with a 10\,ms delay between calls. The program reads the latest input state and updates outputs through the PLC I/O interface. When the user stops the emulation, \texttt{ProgramRun\_Stop()} suspends the runner, and the controller calls the selected program's stop function before returning to the settings screen.
 
-The following section describes the behaviour and I/O signals of the I/O test, gripper, and machine simulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
+The following section describes the behaviour and I/O signals of the I/O test, gripper, and machine emulations in more detail. The firmware implementation and file organization are described further in Section \ref{implementation}.
 
-\subsubsection{{Simulation programs}}
-The software will have 3 simulation programs that can test different functionalitis on the robot. Before simulation an advanced robot sequence program it is useful to quickly establish that every connection from the robot to our simulator device works and both ends can receive and send inputs/outputs.
+\subsubsection{{Emulation programs}}
+The firmware provides three emulation programs for testing different aspects of the robot's I/O. Before running an advanced robot sequence in the Riflex simulation, it is useful to verify every connection between the robot and the emulator and confirm that both sides can send and receive I/O.
 
-\paragraph{I/O test program}
-This simulation program serves as a manual testing tool for verifying connections and testing different I/O configurations. It lets the user individually check or configure each I/O point to fit their specific use case. The program captures all robot outputs and displays them on screen as either ON or OFF, allowing users to trigger outputs from their robot software and verify that everything works correctly. It also handles inputs to the robot controller, letting users choose which signals to set ON or OFF directly within the setup and monitor them on screen. Ultimately, this makes it easy to manually trigger specific inputs and confirm that the robot behaves as expected.
+\paragraph{IO test program}
+This emulation program serves as a manual testing tool for verifying connections and testing different I/O configurations. It lets the user individually check or configure each I/O point to fit their specific use case. The program captures all robot outputs and displays them on screen as either ON or OFF, allowing users to trigger outputs from their robot software and verify that everything works correctly. It also handles inputs to the robot controller, letting users choose which signals to set ON or OFF directly within the setup and monitor them on screen. Ultimately, this makes it easy to manually trigger specific inputs and confirm that the robot behaves as expected.
 
 \paragraph{Gripper}
-This is the first automated simulation program, featuring 2 inputs and 3 outputs. The remaining I/Os are unused and set to OFF when the simulation starts.
+This is the first automated emulation program, featuring 2 inputs and 3 outputs. The remaining I/Os are unused and set to OFF when the emulation starts.
 
 \begin{table}[htbp]
     \centering
@@ -503,28 +503,28 @@ This is the first automated simulation program, featuring 2 inputs and 3 outputs
         \bottomrule
     \end{tabular}
     \vspace{0.3em}
-    \caption{Overview of I/O signals for the gripper (Note: X indicates that the IO is unused)}
+    \caption{Overview of I/O signals for the gripper (Note: X indicates that the I/O is unused)}
     \label{tab:gripper_io}
 \end{table}
 
-The purpose of the gripper simulation program is to simulate a gripper cell designed to grasp and move objects. The gripper can either be open and ready to grab something, or closed, either with or without a part. It requires only two inputs: open and close. To let the user know whether the gripper has successfully grabbed something, there are three output signals: one for the open state, one for closed without a part, and one for closed with a part. To determine whether the gripper closes with or without a part, a configuration setting allows the user to specify whether it should always close with a part or without one.
+The purpose of the gripper emulation program is to emulate a gripper cell designed to grasp and move objects. The gripper can either be open and ready to grab something, or closed, either with or without a part. It requires only two inputs: open and close. To let the user know whether the gripper has successfully grabbed something, there are three output signals: one for the open state, one for closed without a part, and one for closed with a part. To determine whether the gripper closes with or without a part, a configuration setting allows the user to specify whether it should always close with a part or without one.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.5\linewidth]{diagrams/gripper/Gripper.jpg}
-\caption{Gripper Simulation}
+\caption{Gripper emulation}
 \label{fig:Gripper}
 \end{figure}
 
 
 \paragraph{Machine}
-The Machine program simulates a typical machine cycle. A robot arm takes a
+The Machine program emulates a typical machine cycle. A robot arm takes a
 part from a table, places it inside the machine, and removes it after
-processing. The simulation focuses on the signals exchanged during this
+processing. The emulation focuses on the signals exchanged during this
 sequence: opening and closing the door, opening and closing the workholding
 that holds the part, and indicating when the machine is processing. Processing
 is represented by a configurable wait. While the robot moves the part between
-the table and the machine, the simulation waits for the next request. 
+the table and the machine, the emulation waits for the next request.
 
 \begin{figure}[H]
     \centering
@@ -533,11 +533,11 @@ the table and the machine, the simulation waits for the next request.
     \label{fig:riflex}
 \end{figure}
 
-Figure \ref{fig:riflex} shows a screenshot of Riflex. This is a simulated environement of a gripper and a machine. Riflex is running on the robot controller that our simulator is connected to. This means that it is our signals that controls the IO's in the simulated scene.
+Figure \ref{fig:riflex} shows a screenshot of Riflex, a simulation of a gripper and a machine. Riflex is running on the robot controller connected to our emulator. This means that the emulator's signals control the I/O in Riflex's simulated scene.
 
 
 The program uses all 8 inputs and outputs to control and report the
-simulated cycle.
+emulated cycle.
 
 \begin{table}[htbp]
     \centering
@@ -556,37 +556,37 @@ simulated cycle.
         \bottomrule
     \end{tabular}
     \vspace{0.3em}
-    \caption{Overview of I/O signals for the Machine simulation}
+    \caption{Overview of I/O signals for the Machine emulation}
     \label{tab:machine_io}
 \end{table}
 
 Inputs 1--4 request the door and workholding to open or close. Outputs 1--4
-report their simulated positions. Each component can only be in one position
+report their emulated positions. Each component can only be in one position
 at a time. Inputs 5 and 6 select a program code from 0 to 3, which represents
-the type of processing and can determine how long the simulated process
+the type of processing and can determine how long the emulated process
 takes. Input 8 can be used to start a cycle.
 
 The program can be configured for different machine setups. For example, the
 user can choose whether a cycle starts from the program-start input or
 automatically when a nonzero program code is selected. The user can also
-disable the door if the simulated machine does not have one. A full overview of the different settings can be found in appendix x.
+disable the door if the emulated machine does not have one. A full overview of the different settings can be found in appendix x.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.67\linewidth]{diagrams/machine/machine_cycle.jpg}
-\caption{Machine simulation cycle}
+\caption{Machine emulation cycle}
 \label{fig:machine_cycle}
 \end{figure}
 
 The cycle in Figure \ref{fig:machine_cycle} starts in the idle state while the
 robot moves a part into the machine. The workholding then closes to secure the
 part, and the robot moves out before requesting the door to close. Once the
-door is closed, the simulated processing begins. When processing is complete,
+door is closed, the emulated processing begins. When processing is complete,
 the door opens so the robot can enter and request the workholding to open. The
 robot then removes the part and the cycle can begin again.
 
-The simulation checks for unsafe conditions during the cycle. For example,
-if the door opens while the machine is processing, the simulation reports an
+The emulation program checks for unsafe conditions during the cycle. For example,
+if the door opens while the machine is processing, the emulation reports an
 error and stops the cycle until the error is reset. This behaviour represents
 how a real machine can prevent operation when an unsafe condition occurs.
 
@@ -602,7 +602,7 @@ For a demonstration of this cycle refer to appendix x.
 
 \subsection{Hardware Schematic and Connections}
 \label{subsec: Hardware Schematic and Connections}
-Bringing together the individual subsystems into a hardware architecture requires consideration of communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware simulator, mapping out the interactions between the industrial robot, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
+Bringing together the individual subsystems into a hardware architecture requires consideration of communication buses, and signal routing. Figure \ref{fig:Full_Schematic} illustrates the complete wiring and connection overview of the hardware emulator, mapping out the interactions between the industrial robot, the STM32 Nucleo-144 microcontroller, the X-NUCLEO-PLC01A1 expansion board, and the user interface peripherals.
 
 \begin{figure}[H]
 \centering
@@ -610,7 +610,7 @@ Bringing together the individual subsystems into a hardware architecture require
 \caption{Complete system schematic and wiring overview}
 \label{fig:Full_Schematic}
 \end{figure}
-In the middle is the STM32 microcontroller. Everything is connected to this. To the right side we have the OLED display that is connected with 4 pins. VDD and GND powers the OLED display and it runs on 3.3V. For communication, the OLED display uses the I2C communication protocol. This requires SCL and SDA. SCL is the Serial Clock line (used to synchronize the data transfer between the microcontroller and the display) and SDA is the Serial Data line (used to actually transmit the data back and forth). Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the OLED display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs produce a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage is connected to PC0 and PA3 which is set up as ADC. This means they convert the analog voltage it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. The emergency button acts as a latch: when pressed, it remains ON until pressed again. The 4 buttons are momentary push buttons that return to their unpressed state when released. All these are connected to ground and a GPIO pin. The GPI/O signals are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
+In the middle is the STM32 microcontroller. Everything is connected to this. To the right side we have the OLED display that is connected with 4 pins. VDD and GND powers the OLED display and it runs on 3.3V. For communication, the OLED display uses the I2C communication protocol. This requires SCL and SDA. SCL is the Serial Clock line (used to synchronize the data transfer between the microcontroller and the display) and SDA is the Serial Data line (used to actually transmit the data back and forth). Since our MCU has multiple I2C channels we have connected it to I2C1 which is the physical pins PB6 and PB9. The physical pins and their internal wiring are depcited in figure \ref{fig:nucleo144-pinout}. Below the OLED display we have the controller thumbstick. This is connected to 3.3V and GND. It also has a push button named "SW" which is connected to PC5 as a GPIO input with interrupt. The main functionality of the thumbstick is VRx and VRy. These outputs produce a voltage between VDD and 0 depending on their position on their respective axis. This analog voltage is connected to PC0 and PA3 which is set up as ADC. This means they convert the analog voltage it to a digital number that can be used in our software to determin the position of the thumbstick. On the bottom and on the bottom left side we have our buttons. The emergency button acts as a latch: when pressed, it remains ON until pressed again. The 4 buttons are momentary push buttons that return to their unpressed state when released. All these are connected to ground and a GPIO pin. The GPIO signals are set with interrupt and internal pull-up meaning that the GPIO pin will be high whenever the button is not pushed. Whenever the button is pushed then GND and the GPIO will be connected forcing the GPIO pin low.
 
 \begin{figure}[H]
 \centering
@@ -623,12 +623,12 @@ The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the S
 
 These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
 
-The PLC board connects the robot controller to the simulator. These are connected with 24V, GND, 8 inputs and 8 outputs.
+The PLC board connects the robot controller to the emulator. These are connected with 24V, GND, 8 inputs and 8 outputs.
 
 
 
 \subsection{Firmware Development and Modular Software Structure}
-This section describes the firmware tools, code organization, and application modules. The STM32CubeMX generated hardware support is kept separate from the project-specific firmware: initialisation and vendor support code reside in \texttt{Core} and \texttt{Drivers}, while application modules and simulation programs are implemented under \texttt{App}.
+This section describes the firmware tools, code organization, and application modules. The STM32CubeMX generated hardware support is kept separate from the project-specific firmware: initialisation and vendor support code reside in \texttt{Core} and \texttt{Drivers}, while application modules and emulation programs are implemented under \texttt{App}.
 
 \subsubsection{Development Tools}
 The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is used to configure the STM32 peripherals and generate the initialisation code. STMicroelectronics describes STM32CubeMX as ``a graphical tool that simplifies the configuration of STM32 products, and generates the corresponding initialisation code through a guided step-by-step process.''\cite{stmicroelectronics_stm32cubemx}
@@ -641,7 +641,7 @@ The firmware is written in C and developed in Visual Studio Code. STM32CubeMX is
 
 \centering
 \includegraphics[width=1\linewidth]{diagrams/cubemx/cubemx_gpio.jpg}
-\caption{Graphical Interface for modifying GPI/O signals}
+\caption{Graphical Interface for modifying GPIO signals}
 \label{fig:cubemx_gpio}
 \end{figure}
 
@@ -676,7 +676,7 @@ The project-specific firmware is kept in \texttt{App}. Its \texttt{Inc} folder c
     \item \textbf{Menu:} Draws the OLED screens and manages the information shown to the user.
     \item \textbf{PLC I/O:} Reads the 8 industrial inputs and updates the 8 outputs through the PLC expansion board.
     \item \textbf{Program settings and timer:} Provides shared support for configurable program options and non-blocking timing.
-    \item \textbf{Simulation programs:} Keeps the machine, gripper, and I/O test logic in separate source files under \texttt{Src/programs}.
+    \item \textbf{Emulation programs:} Keeps the machine, gripper, and I/O test logic in separate source files under \texttt{Src/programs}.
 \end{itemize}
 
 \subsubsection{Build System}
@@ -766,7 +766,7 @@ void StartMenuTask(void *argument)
 }
 \end{lstlisting}
 
-The program runner is an exception to this pattern because it suspends itself at startup, as shown in Listing \ref{lst:program-run-task-suspend}. A controller request resumes it when a simulation is started.
+The program runner is an exception to this pattern because it suspends itself at startup, as shown in Listing \ref{lst:program-run-task-suspend}. A controller request resumes it when an emulation program is started.
 \begin{lstlisting}[
     language=C,
     caption={Initial self-suspension in StartProgramRunTask},
@@ -790,7 +790,7 @@ void StartProgramRunTask(void *argument)
 \end{lstlisting}
 
 \subsubsection{Controller}
-The controller is implemented in \texttt{controller.c}, with its public functions declared in \texttt{controller.h}. It translates joystick and button input into menu navigation, setting changes, and requests to start or stop a simulation. At task startup, the LED and button modules are initialised before \texttt{Controller\_Init()}; the task then repeatedly processes button, LED, and controller input.
+The controller is implemented in \texttt{controller.c}, with its public functions declared in \texttt{controller.h}. It translates joystick and button input into menu navigation, setting changes, and requests to start or stop an emulation program. At task startup, the LED and button modules are initialised before \texttt{Controller\_Init()}; the task then repeatedly processes button, LED, and controller input.
 
 \paragraph{Initialization}
 \texttt{Controller\_Init()} initialises the shared program settings, starts continuous ADC sampling of the joystick axes using DMA, and sends the initial menu state. The ADC DMA buffer is arranged with the $Y$-axis reading in slot 0 and the $X$-axis reading in slot 1.
@@ -947,7 +947,7 @@ The fields in the message provide the menu task with the information needed to d
     \caption{Values encoded in bits 31--24 of a menu message}
     \label{tab:menu-screen-ids}
 \end{table}
-The \texttt{MENU\_REFRESH\_SCREEN} is used by the active program running to redraw the screen. This is useful for updating different settings received from the PLC IO. For example when an input changes from ON to OFF then we want to redraw the screen with the new updates. This is explained further in section \ref{imp_plc_io}.
+The \texttt{MENU\_REFRESH\_SCREEN} is used by the active program running to redraw the screen. This is useful for updating different settings received from the PLC I/O. For example when an input changes from ON to OFF then we want to redraw the screen with the new updates. This is explained further in section \ref{imp_plc_io}.
 \begin{table}[htbp]
     \centering
     \begin{tabular}{cp{8cm}}
@@ -968,7 +968,7 @@ The \texttt{MENU\_REFRESH\_SCREEN} is used by the active program running to redr
 \subsubsection{Menu}
 The menu is implemented in \texttt{menu.c}, with its public functions declared in \texttt{menu.h}. It receives view-state messages from the controller through the FreeRTOS \texttt{MenuQueue}. As shown in the bit layout at the end of the Controller subsection, the message carries the active screen, selected program, setting index, draft option, edit state, and machine settings group.
 
-The same queue also carries redraw requests from the active simulation program. These requests use the reserved screen value \texttt{MENU\_REFRESH\_SCREEN} and tell the menu to redraw without changing the saved navigation state. The redraw path is described further in Section \ref{imp_plc_io}.
+The same queue also carries redraw requests from the active emulation program. These requests use the reserved screen value \texttt{MENU\_REFRESH\_SCREEN} and tell the menu to redraw without changing the saved navigation state. The redraw path is described further in Section \ref{imp_plc_io}.
 
 \paragraph{Unpacking the screen field}
 \texttt{Menu\_Process()} extracts bits 31--24 by shifting the message right by 24 bits and converting the result to \texttt{uint8\_t}. This field is 8 bits wide and stores a numeric screen ID; its bits are not independent flags. The remaining fields are extracted from the lower 24 bits using shifts and masks, as shown in the bit layout in the Controller subsection.
@@ -1150,7 +1150,7 @@ The drawing functions build each screen in the SSD1306 frame buffer. Before reus
 
 \subsubsection{PLC I/O}
 \label{imp_plc_io}
-The PLC I/O module, implemented in \texttt{plc\_io.c}, provides the connection between the simulation programs and the X-NUCLEO-PLC01A1 board. The menu displays program status, but it does not read the PLC signals itself. Instead, the active program reads inputs and updates outputs through the PLC I/O interface. The module handles the SPI transfers, while programs use the simpler \texttt{PlcIo\_ReadInput()} and \texttt{PlcIo\_WriteOutput()} functions.
+The PLC I/O module, implemented in \texttt{plc\_io.c}, provides the connection between the emulation programs and the X-NUCLEO-PLC01A1 board. The menu displays program status, but it does not read the PLC signals itself. Instead, the active program reads inputs and updates outputs through the PLC I/O interface. The module handles the SPI transfers, while programs use the simpler \texttt{PlcIo\_ReadInput()} and \texttt{PlcIo\_WriteOutput()} functions.
 
 \paragraph{Initialization}
 The PLC I/O task calls \texttt{PlcIo\_Init()} once before entering its processing loop. Initialization creates a mutex to protect the shared input and output registers, enables the PLC output drivers, and leaves both SPI chip-select lines inactive. The task entry point then calls \texttt{PlcIo\_Process()} continuously:
@@ -1211,12 +1211,12 @@ The PLC I/O task does not send a menu message when an input changes. It only upd
 
 
 
-\subsection{Software Simulation Programs}
+\subsection{Software Emulation Programs}
 
-Each simulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialisation function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behaviour.
+Each emulation program is implemented in its own source file under \texttt{App/Src/programs}. The program runner calls the selected program's initialisation function when it is started, then calls its processing function periodically. The programs use the PLC I/O interface for channel access and expose status values that the menu can display. The settings mechanism is described first because all three programs use it to configure their behaviour.
 
 \subsubsection{Program Settings}
-Each simulation program has settings that let the user configure its behaviour from the device menu. The settings are defined in a descriptor array for that program. Each descriptor provides the setting name, its available options, and the default option. An option has a label shown in the menu and a value used by the program. The selected option index identifies an entry in the list; it is not necessarily the same as the value used by the program.
+Each emulation program has settings that let the user configure its behaviour from the device menu. The settings are defined in a descriptor array for that program. Each descriptor provides the setting name, its available options, and the default option. An option has a label shown in the menu and a value used by the program. The selected option index identifies an entry in the list; it is not necessarily the same as the value used by the program.
 
 For example, the Gripper's ``Open time'' setting displays labels such as ``1s'' and ``2s'', while the program receives the corresponding time in seconds. In the descriptor below, \texttt{5} is the number of available options, and \texttt{1} is the default option index. This selects the second entry, ``2s'', whose program value is \texttt{2}.
 \begin{lstlisting}[
@@ -1337,7 +1337,7 @@ The Test I/O program is implemented in \texttt{test\_io.c}. It provides 8 indepe
     \end{minipage}
 \end{figure}
 
-Figures \ref{fig:Test I/O settings screen} and \ref{fig:Test I/O item screen} show the settings and item screens for the Test I/O simulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
+Figures \ref{fig:Test I/O settings screen} and \ref{fig:Test I/O item screen} show the settings and item screens for the Test I/O emulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
 
 On each call to \texttt{TestIo\_Process()}, the program checks all 8 inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied. If a setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
 
@@ -1440,13 +1440,13 @@ typedef enum {
 } MachineState_t;
 \end{lstlisting}
 
-The robot controller uses inputs 1--4 to request movement of the simulated door and workholding. The simulator then waits for the configured travel time before updating the corresponding position outputs. Inputs 5 and 6 encode the selected program as a two-bit value from 0 to 3. A non-zero code identifies the program for the cycle and can select a program-specific cycle time; code 0 means no program is selected, so a cycle cannot start. Input 7 resets a latched machine alarm. When the start mode is set to Signal, input 8 must also be active to request a cycle. In the automatic Program mode, a non-zero program code itself requests the cycle, and input 8 is not needed.
+The robot controller uses inputs 1--4 to request movement of the emulated door and workholding. The emulator then waits for the configured travel time before updating the corresponding position outputs. Inputs 5 and 6 encode the selected program as a two-bit value from 0 to 3. A non-zero code identifies the program for the cycle and can select a program-specific cycle time; code 0 means no program is selected, so a cycle cannot start. Input 7 resets a latched machine alarm. When the start mode is set to Signal, input 8 must also be active to request a cycle. In the automatic Program mode, a non-zero program code itself requests the cycle, and input 8 is not needed.
 
 The outputs provide feedback that the robot controller can use to decide what to do next. Outputs 1 and 2 report whether the door is open or closed, and outputs 3 and 4 report the workholding position. Outputs 5 and 6 report the processing state according to the selected setting: processing, not processing, or both signals. Output 7 reports cycle completion; it can remain on for the complete state, pulse briefly, or be disabled. Output 8 indicates a latched alarm if a required interlock fails, for example if the door is not closed before a cycle or is opened while the machine is running. The robot program can use these feedback signals to wait for movement, processing, or cycle completion, and to detect an interlock error. The Signals settings can invert the logical polarity of the PLC inputs and outputs; the alarm output remains active-high.
 
-Figure \ref{fig:Machine settings screen} shows the Machine settings, which are arranged as a main page and optional groups. The main page enables or disables the door and workholding simulations. Enabling either component reveals its settings group. Each group configures static or pulse control, position feedback (both positions, open only, closed only, or none), simulated travel time, and initial position. In Static mode, the open or closed output stays on while the device is in that position. In Pulse mode, the corresponding output turns on for 100\,ms after movement finishes, then turns off.
+Figure \ref{fig:Machine settings screen} shows the Machine settings, which are arranged as a main page and optional groups. The main page enables or disables door and workholding emulation. Enabling either component reveals its settings group. Each group configures static or pulse control, position feedback (both positions, open only, closed only, or none), travel time, and initial position. In Static mode, the open or closed output stays on while the device is in that position. In Pulse mode, the corresponding output turns on for 100\,ms after movement finishes, then turns off.
 
-At initialisation, the program enters the idle state, resets its error and timers, applies the configured initial door and workholding positions, clears the outputs, and requests a screen refresh. Outside a cycle, PLC inputs or the device's panel buttons can operate enabled equipment. Opening and closing are simulated with non-blocking travel timers; the displayed position changes only when the configured travel time has elapsed.
+At initialisation, the program enters the idle state, resets its error and timers, applies the configured initial door and workholding positions, clears the outputs, and requests a screen refresh. Outside a cycle, PLC inputs or the device's panel buttons can operate enabled equipment. Opening and closing are emulated with non-blocking travel timers; the displayed position changes only when the configured travel time has elapsed.
 
 When a start request is accepted, the machine records the selected program code and checks that every enabled door and workholding is closed and not moving. If an interlock is not satisfied, the machine enters the error state instead of starting. Otherwise, it waits for the configured start delay, checks the interlocks again, and then enters the running state for the selected cycle duration. During the cycle, opening or moving required equipment, or receiving an open request, causes a latched error. In the error state, the alarm output is asserted and the process and end outputs are cleared; the not-processing output follows its configured mode. The error is cleared by input 7.
 
@@ -1473,7 +1473,7 @@ When the cycle timer expires, the machine enters the complete state and updates 
 
 
 \subsection{Enclosure and Hardware Assembly}
-After developing the simulator's hardware and software on the breadboard, the next step was to assemble the components into a self-contained device. The enclosure was 3D-printed to hold the simulator's components. Figure \ref{fig:integration-printed-enclosure} shows the enclosure parts during printing.
+After developing the emulator's hardware and software on the breadboard, the next step was to assemble the components into a self-contained device. The enclosure was 3D-printed to hold the emulator's components. Figure \ref{fig:integration-printed-enclosure} shows the enclosure parts during printing.
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.55\linewidth]{diagrams/test/IMG_6852.JPEG}
@@ -1508,7 +1508,7 @@ As viewed in Figure \ref{fig:integration-labelled-io}, the left terminal block c
 
 \section{Test and Verification}
 \label{sec:test-verification}
-This section describes the tests performed during development and relates their results to the requirements in Section \ref{sec:requirements}. Testing progressed from checking the PLC I/O channels, to exercising the Gripper and Machine programs, and finally to repeating the tests on the assembled device. A longer run with the robot controller was used to check the simulator in a realistic workflow. The requirement key below is included for quick reference.
+This section describes the tests performed during development and relates their results to the requirements in Section \ref{sec:requirements}. Testing progressed from checking the PLC I/O channels, to exercising the Gripper and Machine emulation programs, and finally to repeating the tests on the assembled device. A longer run with the robot controller was used to check the emulator in a realistic workflow. The requirement key below is included for quick reference.
 
 \subsection{Requirement Key}
 \renewcommand{\arraystretch}{1.1}
@@ -1558,11 +1558,11 @@ TC-00 & Supporting test & Bring up each peripheral individually before breadboar
 \hline
 TC-01 & FR-01, FR-02 & Check all eight device outputs and inputs with the PLC LEDs and robot-controller I/O display. & All channels responded and selected channels were switched independently. Passed. \hyperref[test-tc01]{Details}\\
 \hline
-TC-02 & FR-03 & Run a representative cycle with each simulation, then repeat after enclosure assembly. & Gripper and Machine cycles completed; initial issues were corrected and retested. Passed. \hyperref[test-tc02]{Details}\\
+TC-02 & FR-03 & Run a representative cycle with each emulation program, then repeat after enclosure assembly. & Gripper and Machine cycles completed; initial issues were corrected and retested. Passed. \hyperref[test-tc02]{Details}\\
 \hline
 TC-03 & FR-04 & Have the supervisor select, start, and switch between programs. & Programs were switched from the device; output handover was checked. Passed. \hyperref[test-tc03]{Details}\\
 \hline
-TC-04 & FR-05 & Run complete simulation cycles in Riflex using configured timings. & Timing worked in the tested workflow; no manual measurements. Functional check only. \hyperref[test-tc04]{Details}\\
+TC-04 & FR-05 & Run complete Gripper and Machine cycles in the Riflex simulation using configured timings. & Timing worked in the tested workflow; no manual measurements. Functional check only. \hyperref[test-tc04]{Details}\\
 \hline
 TC-05 & NFR-01, NFR-02 & Power the PLC shield at 24V and check that the MCU continues operating. & MCU operated; isolation and fault protection were not tested. Limited check. \hyperref[test-tc05]{Details}\\
 \hline
@@ -1596,7 +1596,7 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \label{test-tc01}
 \textbf{What was tested:} The eight 24V outputs and eight inputs, including whether the channels could be operated independently.
 \newline
-\textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: simulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the simulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
+\textbf{How it was tested:} Before the Gripper and Machine programs were implemented, the PLC shield was powered from a 24V supply with the robot controller disconnected. All eight outputs were turned on and checked against the shield's built-in LEDs. The channels were then connected to the robot controller. Its I/O states were viewed on an iPad: emulator outputs were activated and checked at the controller, then controller outputs were activated and checked as inputs on the emulator. Several channels were switched on and off individually. The same check was repeated after the device was soldered and installed in its enclosure.
 \newline
 \textbf{Result:} All eight outputs and inputs responded as expected, and the selected channels did not affect one another. The test passed both on the breadboard and after final assembly. Figure \ref{fig:test-io-setup} shows the breadboard device connected to the robot controller during I/O testing.
 \begin{figure}[H]
@@ -1608,23 +1608,23 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 
 \subsubsection{TC-02: Gripper and Machine cycles}
 \label{test-tc02}
-\textbf{What was tested:} One representative operating cycle for each simulation, including its expected sequence and I/O response.
+\textbf{What was tested:} One representative operating cycle for each emulation program, including its expected sequence and I/O response.
 \newline
-\textbf{How it was tested:} Short cycles were run with the robot controller and Riflex. Initial tests revealed display issues and behaviour that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
+\textbf{How it was tested:} Short cycles were run by the emulator with the robot controller and Riflex simulation. Initial tests revealed display issues and behaviour that needed clarification with the company supervisor. The implementation was adjusted, and the affected cycles were run again. Both cycles were then repeated on the enclosed device.
 \newline
-\textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device. Figure \ref{fig:test-assembled-device} shows the simulator connected for robot-controller testing.
+\textbf{Result:} The Gripper and Machine cycles completed as expected after the identified issues were corrected. The tests passed on the final assembled device. Figure \ref{fig:test-assembled-device} shows the emulator connected for robot-controller testing.
 \begin{figure}[H]
     \centering
     \includegraphics[height=0.36\textheight,keepaspectratio]{diagrams/test/IMG_6863.JPEG}
-    \caption{Assembled simulator connected for robot-controller testing}
+    \caption{Assembled emulator connected for robot-controller testing}
     \label{fig:test-assembled-device}
 \end{figure}
 
 \subsubsection{TC-03: Program selection and output handover}
 \label{test-tc03}
-\textbf{What was tested:} Selection and switching between the simulation programs using the device controls, including output states during handover.
+\textbf{What was tested:} Selection and switching between the emulation programs using the device controls, including output states during handover.
 \newline
-\textbf{How it was tested:} The company supervisor started the simulations and switched between them using the device. The PLC outputs were observed during the transitions.
+\textbf{How it was tested:} The company supervisor started the emulation programs and switched between them using the device. The PLC outputs were observed during the transitions.
 \newline
 \textbf{Result:} The programs could be selected and switched, and no unsafe output handover was observed.
 
@@ -1632,7 +1632,7 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \label{test-tc04}
 \textbf{What was tested:} Whether complete Gripper and Machine cycles proceeded within the expected timing of the Riflex workflow.
 \newline
-\textbf{How it was tested:} The programs were run with Riflex using the configured simulation timings. Timing was judged from the successful operation of the robot-controller workflow; no instrument-based measurements, repeated timing samples, or numerical tolerance were used.
+\textbf{How it was tested:} The emulator's programs were run with Riflex using the configured simulation timings. Timing was judged from the successful operation of the robot-controller workflow; no instrument-based measurements, repeated timing samples, or numerical tolerance were used.
 \newline
 \textbf{Result:} The cycles worked within the expected workflow in the tested setup. This is a functional observation, not a quantitative verification of timing accuracy or determinism.
 
@@ -1659,15 +1659,15 @@ TC-08 & FR-03 & Have an employee independently configure and run a production-li
 \end{figure}
 \subsubsection{TC-07: Code handover and extension documentation}
 \label{test-tc07}
-\textbf{What was tested:} Whether the supervisor could inspect the firmware structure and find guidance for extending the simulator with features or additional programs.
+\textbf{What was tested:} Whether the supervisor could inspect the firmware structure and find guidance for extending the emulator with features or additional emulation programs.
 \newline
-\textbf{How it was tested:} The supervisor was given access to the code, and the firmware structure was explained. A README documents the code organization and the steps for adding functionality or a simulation program.
+\textbf{How it was tested:} The supervisor was given access to the code, and the firmware structure was explained. A README documents the code organization and the steps for adding functionality or an emulation program.
 \newline
 \textbf{Result:} The supervisor was given access to the implementation and an explanation of its structure, with extension guidance provided in the README. This supports handover and future extension; it is not an independent reproduction test.
 
 \subsubsection{TC-08: Independent batch operation}
 \label{test-tc08}
-\textbf{What was tested:} Whether an employee could configure and operate the simulator independently for a production-like batch.
+\textbf{What was tested:} Whether an employee could configure and operate the emulator independently for a production-like batch.
 \newline
 \textbf{How it was tested:} Without the developer taking part in the operation, the employee adjusted the settings to match the Riflex software setup and ran a 30-minute simulation for a batch of 20 parts.
 \newline
