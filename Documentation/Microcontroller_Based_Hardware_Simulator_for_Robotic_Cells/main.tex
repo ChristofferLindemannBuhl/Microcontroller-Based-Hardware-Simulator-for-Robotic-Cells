@@ -23,7 +23,7 @@
 \titleformat{\paragraph}{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
 \titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
 
-\title{Microcontroller-Based Hardware Emulator for Robotic Cells}
+\title{Microcontroller-Based Emulator for Robotic Cells}
 \author{Christoffer Buhl s211235}
 
 \begin{document}
@@ -116,7 +116,7 @@ Main question: To what extent can a microcontroller-based 24V I/O emulator repla
 Sub-questions:
 \begin{enumerate}
     \item Which properties of a peripheral's I/O behaviour (signal levels, handshake sequence, timing, fault states) must be reproduced for a robot program to be considered validated against the emulator?
-    \item Which hardware architecture satisfies industrial 24V I/O requirements such as isolation, protection, and sourcing outputs, within the cost and size constraints of a bench-top device?
+    \item Which hardware architecture satisfies industrial 24V I/O requirements such as isolation, protection, and outputs, within the cost and size constraints of a bench-top device?
     \item How must the firmware be structured so that device programs are interchangeable by a user without embedded development tooling?
 \end{enumerate}
 
@@ -133,7 +133,7 @@ This section outlines the functional and non-functional specifications guiding t
 The functional specifications define the operational capabilities and core behaviour of the device.
 
 \begin{itemize}
-    \item \textbf{FR-01:} Interface to a robot controller's 24V digital I/O, with inputs and sourcing outputs.
+    \item \textbf{FR-01:} Interface to a robot controller's 24V digital I/O, with inputs and outputs.
     \item \textbf{FR-02:} Channel count sufficient for the selected device programs: 8 inputs and 8 outputs.
     \item \textbf{FR-03:} At least two device emulation programs, including one machine and one gripper, with realistic handshaking, timing, and state feedback.
     \item \textbf{FR-04:} Programs are modular and replaceable. Switching the active program must require no specialist tooling or embedded toolchain on the user's side.
@@ -155,10 +155,10 @@ The non-functional specifications establish the reliability, safety, usability, 
 \section{Analysis}
 \label{sec:analysis}
 
-The emulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, faithful signal sequences for each emulated device, and practical operation by a user.
+The emulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, signal sequences for each emulated device, and practical operation by a user.
 
 \subsection{IO Compatibility and Peripheral Behaviour}
-The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V sourcing outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified eight inputs and eight outputs provide the shared signal capacity for the selected emulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
+The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified 8 inputs and 8 outputs provide the shared signal capacity for the selected emulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
 
 Electrical compatibility alone is not enough to test a robot program. Each emulated peripheral must produce the signals expected by the controller in the correct order and report meaningful states, such as position, processing, completion, or an alarm. The Gripper and Machine emulations have different handshakes, so their behaviour and configurable cycle times must be represented separately. A manual I/O test is also needed to distinguish wiring or channel problems from errors in an emulation sequence.
 
@@ -190,7 +190,7 @@ The analysis identifies three linked design needs: safe 24V interfacing, standal
 \label{fig:system_overview}
 \end{figure}
 
-The layout centres on the MCU, with the OLED and physical controls providing local user interaction. The I/O interface connects the emulator to the robot controller's 24V I/O. It is powered from the robot cell's 24V supply, while USB powers and provides a programming connection to the MCU. The following sections describe the selected components in more detail.
+The layout centres on the MCU, with the display and physical controls providing local user interaction. The I/O interface connects the emulator to the robot controller's 24V I/O. It is powered from the robot cell's 24V supply, while USB powers and provides a programming connection to the MCU. The following sections describe the selected components in more detail.
 
 
 \subsection{Individual Parts and their Architecture}
@@ -218,7 +218,7 @@ The STM32 platform was an obvious choice because of its strong community support
 \label{fig:nucleo144-pinout}
 \end{figure}
 
-As shown in Figure \ref{fig:nucleo144-pinout}, the Nucleo-144 gives us access to hardware peripherals like SPI, I2C, and ADCs (a complete pinout overview can be found in Appendix \ref{app:nucleo_pinout}). The built-in debugger also made programming and debugging the device straightforward.
+As shown in Figure \ref{fig:nucleo144-pinout}, the Nucleo-144 gives us access to hardware peripherals like SPI, I2C, and ADCs (a complete pinout overview can be found in Appendix \cite{nucleo_stm32f412zg_pinout}). The built-in debugger also made programming and debugging the device straightforward.
 Another important detail is that, its header layout allowed us to plug an off-the-shelf 24V I/O shield directly onto the board, as described next.
 
 
@@ -267,6 +267,9 @@ The CLT01-38SQ7 is an eight-channel digital-input interface for industrial 24V P
 
 The VNI8200XP is an eight-channel, high-side solid-state power switch for the 8 digital outputs. It receives commands through the board's logic interface and connects or disconnects each 24V load channel on the robot-controller side. The device provides diagnostic reporting and protection functions, including overtemperature shutdown and short-circuit protection, which make it suitable for controlling industrial loads. The VNI8200XP therefore provides the isolated output switching and feedback path used by the 8 PLC outputs~\cite{vni8200xp_datasheet}.
 
+The CLT01-38SQ7 is an eight-channel digital-input interface for industrial 24V PLC applications. It limits and detects each 24V input and presents the resulting input states to the board's logic side. Its datasheet describes input filtering and protection functions, but the CLT01-38SQ7 itself is a current-limiter/interface IC, not a galvanically isolating SPI IC; it must not be described as an optocoupler or digital isolator~\cite{clt01_38sq7_datasheet}. It therefore provides the protected front end for all eight digital inputs.
+
+
 \begin{figure}[H]
 \centering
 \includegraphics[width=1\linewidth]{diagrams/hardware-software-layout description.png}
@@ -285,7 +288,7 @@ To keep the emulator convenient on the factory floor, users should be able to pi
 \begin{minipage}[b]{0.49\textwidth}
 \centering
 \includegraphics[width=1\linewidth]{diagrams/OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11.jpg}
-\caption{SSD1306 OLED 2.42-inch display}
+\caption{SSD1309 OLED 2.42-inch display}
 \label{fig:OLED-2.42-I2C-12864-SSD1309-Module-Hvid-11}
 \end{minipage}
 \hfill
@@ -352,7 +355,7 @@ This section focuses on the design of the physical enclosure that holds all comp
 \label{fig:Casing Back View}
 \end{minipage}
 \end{figure}
-Starting with an overall view of the enclosure as seen in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View}. Here we can see the orange screen, gray buttons and the purple controller thumbstick. This top layout gives the user easy access to the screens together with the thumbstick and buttons. When looking at figure \ref{fig:Casing Front View} we can see two holes on the bottom and middle section. The bottom hole is for plugging the device into a computer using a micro-USB. This was made to make sure that even after the device is enclosed, it is still possible to update the firmware if needed at a later point, without disassembling the device.
+Starting with an overall view of the enclosure as seen in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View}. Here we can see the orange screen, gray buttons and the purple controller thumbstick. This top layout gives the user easy access to the screen together with the thumbstick and buttons. When looking at figure \ref{fig:Casing Front View} we can see two holes on the bottom and middle section. The bottom hole is for plugging the device into a computer using a micro-USB. This was made to make sure that even after the device is enclosed, it is still possible to update the firmware if needed at a later point, without disassembling the device.
 The round hole above the square hole is a hole where a physical switch will be inserted to act as an emergency button.
 Looking at figure \ref{fig:Casing Back View} we can see there is a big square hole. This is where the screw terminals of the plc board will be exposed and connected to the robot controller.
 
@@ -394,9 +397,9 @@ Looking at figure \ref{fig:Casing Back View} we can see there is a big square ho
 \end{minipage}
 \end{figure}
 
-The design in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View} is made up of 3 main parts as depicted in figure \ref{fig:Case Bottom}, \ref{fig:Case Middle} and \ref{fig:Case Top}. The bottom case holds the microcontroller with the plc shield mounted ontop of it. The bottom case has holes in the bottom so that the board can be physically mounted to the case using heat inserts and screws.
+The design in figure \ref{fig:Casing Front View} and \ref{fig:Casing Back View} is made up of 3 main parts as depicted in figure \ref{fig:Case Bottom}, \ref{fig:Case Middle} and \ref{fig:Case Top}. The bottom case holds the microcontroller with the PLC shield mounted ontop of it. The bottom case has holes in the bottom so that the board can be physically mounted to the case using heat inserts and screws.
 The middle case will then be mounted on top of the bottom case. This exposes the screw terminals for connecting to the robot. On the top of the middle case there are cutout 3 big holes, 1 for the OLED display, one for the controller thumbstick and one for the 4 buttons. These items can then be mounted ontop of the middle case with wires running through the middle case down to connect with the main board in the bottom case.
-As a finishiong touch, the top case is then mounted ontop of the middle case closing everything together. All the parts have holes in the outskirts to place heat inserts and screw together.
+As a finishing touch, the top case is then mounted ontop of the middle case closing everything together. All the parts have holes in the outskirts to place heat inserts and screw together.
 At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. These are snapfits on top of the buttons so they easily can be placed on when the device is fully assembled.
 
 
@@ -405,7 +408,7 @@ At last we have figure \ref{fig:Button Cap} that shows a cap for the 4 buttons. 
 
 \subsection{Software Architecture and Program Modularity}
 
-Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific emulation programs using the controller. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output emulation programs.
+Building directly upon the hardware infrastructure established in the previous sections, the software is designed to provide an interactive menu on the OLED screen, allowing users to navigate and select specific emulation programs using the controller thumbstick. The primary goal is to establish a reliable user interface for choosing and executing industrial input/output emulation programs.
 
 
 \subsubsection{User Interface}
@@ -437,7 +440,7 @@ Figure \ref{fig:high_level_system_architecture} illustrates a high-level overvie
 The software is divided into four primary tasks: `MenuTask`, `ControllerTask`, `PlcIoTask`, and `ProgramRunnerTask`. Each task follows a consistent design pattern, featuring an initialisation function (`Init`) that runs once and a continuous execution function (`Process`) that runs indefinitely:
 \begin{itemize}
     \item \textbf{MenuTask}: Manages all logic associated with rendering and updating the OLED screen.
-    \item \textbf{ControllerTask}: Handles input polling, debouncing, and processing signals from the physical thumbstick.
+    \item \textbf{ControllerTask}: Handles input, debouncing, and processing signals from the physical thumbstick.
     \item \textbf{PlcIoTask}: Manages the low-level interface and state for the industrial inputs and outputs.
     \item \textbf{ProgramRunnerTask}: Executes the currently selected emulation program. By isolating emulation execution into a single task, the system ensures that only one program runs at a time, preventing conflicting writes to the I/O layer. Instead, emulation logic interacts directly with `PlcIoTask` to safely request and update states.
 \end{itemize}
@@ -569,7 +572,7 @@ takes. Input 8 can be used to start a cycle.
 The program can be configured for different machine setups. For example, the
 user can choose whether a cycle starts from the program-start input or
 automatically when a nonzero program code is selected. The user can also
-disable the door if the emulated machine does not have one. A full overview of the different settings can be found in appendix x.
+disable the door if the emulated machine does not have one. The settings are further explained in section \ref{settings}.
 
 \begin{figure}[H]
 \centering
@@ -619,7 +622,7 @@ In the middle is the STM32 microcontroller. Everything is connected to this. To 
 \label{fig:PLC SPI connection}
 \end{figure}
 
-The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. Communication with the PLC board uses through the spi communication protocol. It requires 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
+The main piece here is the X-NUCLEO-PLC01A1 board. This is placed ontop of the STM32 MCU and connects via their pin headers as depicted in figure \ref{fig:PLC SPI connection}. Communication with the PLC board uses the SPI communication protocol. It requires 6 pins: SPI\_SCK, SPI\_MISO, SPI\_MOSI, SPI\_CS2, SPI\_CS1 and OUT\_EN. Explain what each output is doing.
 
 These pins are then connected to the MCU using the Nucleo connectors and maps to the physical pins on the MCU as depicted in figure \ref{fig:Full_Schematic}.
 
@@ -992,6 +995,7 @@ uint8_t screen = (uint8_t)(msg >> 24);
 \end{lstlisting}
 
 \paragraph{Interpreting the settings fields}
+\label{settings}
 Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies 8 bit positions. 8 bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
 
 \begin{centre}
@@ -1179,7 +1183,7 @@ void StartPlcIoTask(void *argument)
 \end{lstlisting}
 
 \paragraph{Cyclic input and output processing}
-The module maintains one byte for the 8 requested output states and one byte for the latest sampled input states. In each \texttt{PlcIo\_Process()} cycle, it first selects the input device using CS1 and performs a one-byte SPI transfer. When the transfer succeeds, the received byte replaces the shared input register; if it fails, the previous sampled values remain available. The module then copies the output register while holding the mutex, selects the output device using CS2, and sends a two-byte packet. The first byte contains the 8 output states, and the second contains the parity bits required by the output driver. CS1 and CS2 are kept separate so the input and output devices can be selected independently. The task delays for 20\,ms before starting the next cycle.
+The module maintains one byte for the 8 requested output states and one byte for the latest sampled input states. In each \texttt{PlcIo\_Process()} cycle, it first selects the input device using CS1 and performs a one-byte SPI transfer. When the transfer succeeds, the received byte replaces the shared input register; if it fails, the previous sampled values remain available. The module then copies the output register while holding the mutex, selects the output device using CS2, and sends a two-byte packet. The first byte contains the 8 output states, and the second contains the parity bits required by the VNI8200XP serial interface~\cite{vni8200xp_datasheet}. The parity equations and a worked example are given in Appendix \ref{app:vni8200xp-spi}. CS1 and CS2 are kept separate so the input and output devices can be selected independently. The task delays for 20\,ms before starting the next cycle.
 
 
 \paragraph{Program access to the I/O channels}
@@ -1337,7 +1341,7 @@ The Test I/O program is implemented in \texttt{test\_io.c}. It provides 8 indepe
     \end{minipage}
 \end{figure}
 
-Figures \ref{fig:Test I/O settings screen} and \ref{fig:Test I/O item screen} show the settings and item screens for the Test I/O emulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
+Figures \ref{fig:test-io-settings-screen} and \ref{fig:test-io-item-screen} show the settings and item screens for the Test I/O emulation program. The settings screen allows each output to be configured independently. Moving the controller thumbstick to the right starts the program. The item screen displays the inputs on the left and the outputs on the right.
 
 On each call to \texttt{TestIo\_Process()}, the program checks all 8 inputs and compares them with the saved snapshot. When an input changes, the menu is asked to redraw. The program also compares each configured output value with the state it last applied. If a setting has changed, it updates the corresponding PLC output and requests a redraw. This makes the program useful for checking the I/O channels individually without implementing a machine handshake sequence.
 
@@ -1517,7 +1521,7 @@ This section describes the tests performed during development and relates their 
 \hline
 \textbf{ID} & \textbf{Requirement} & \textbf{ID} & \textbf{Requirement}\\
 \hline
-FR-01 & 24V I/O; sourcing outputs & NFR-01 & Galvanic isolation\\
+FR-01 & 24V I/O; outputs & NFR-01 & Galvanic isolation\\
 \hline
 FR-02 & 8 inputs and 8 outputs & NFR-02 & Short-circuit, overvoltage, and reverse-polarity protection\\
 \hline
@@ -1685,6 +1689,22 @@ The tests confirmed the basic function of the individual peripherals, all eight 
 
 
   Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae lacus sed elit scelerisque hendrerit nec gravida sem. Nunc ultrices gravida varius. Proin ut hendrerit sapien. Maecenas quis enim lorem. Praesent vulputate lorem aliquet, pretium tellus sit amet, ornare neque. Nunc sit amet ipsum a lorem faucibus iaculis. In felis enim, lacinia ut turpis id, ullamcorper laoreet tortor.
+
+
+\appendix
+\section{VNI8200XP SPI output packet}
+\label{app:vni8200xp-spi}
+
+The emulator sends the VNI8200XP output command as two SPI bytes. The first byte contains the requested output states, \texttt{IN0}--\texttt{IN7}. The low nibble of the second byte carries four parity bits; its high nibble is zero. The parity bits are calculated from the output byte as specified in the VNI8200XP datasheet~\cite{vni8200xp_datasheet}:
+\begin{align*}
+P_0 &= IN_0 \oplus IN_1 \oplus IN_2 \oplus IN_3 \oplus IN_4 \oplus IN_5 \oplus IN_6 \oplus IN_7,\\
+P_1 &= IN_1 \oplus IN_3 \oplus IN_5 \oplus IN_7,\\
+P_2 &= IN_0 \oplus IN_2 \oplus IN_4 \oplus IN_6,\\
+nP_0 &= \neg P_0.
+\end{align*}
+Here, $\oplus$ denotes exclusive OR. In the parity byte, bits 3--0 are ordered as $P_2$, $P_1$, $P_0$, and $nP_0$, respectively.
+
+For example, an output byte of \texttt{0xA5} has the bit pattern \texttt{10100101}. This gives $P_0=0$, $P_1=0$, $P_2=0$, and $nP_0=1$, so the parity byte is \texttt{0x01}. The resulting two-byte SPI packet is therefore \texttt{A5 01}. The corresponding implementation is \texttt{VNI8200XP\_PreparePacket()} in \texttt{plc\_io.c}.
 
 
 \bibliographystyle{alpha}
