@@ -148,24 +148,112 @@ The non-functional specifications establish the reliability, safety, usability, 
 \section{Analysis}
 \label{sec:analysis}
 
-The emulator is intended to let engineers develop and check robot programs when the physical cell peripherals are unavailable. It does this by reproducing their digital I/O behaviour, not their mechanical action. The requirements therefore need to be considered at three levels: electrical compatibility with the robot controller, signal sequences for each emulated device, and practical operation by a user.
+The requirements define the overall goal: connect to a robot controller through 24 V digital I/O and reproduce the behaviour of selected cell devices with suitable timing and feedback. This section examines what those requirements mean for the gripper and machine emulations, the electrical interface, and the way users configure and observe the emulator. These considerations lead to the system architecture described in the next section.
 
-\subsection{IO Compatibility and Peripheral Behaviour}
-The robot controller and the microcontroller use different electrical levels. The robot-side interface must therefore accept 24V input signals and provide 24V outputs without exposing the microcontroller's low-voltage pins directly to the field wiring. The specified 8 inputs and 8 outputs provide the shared signal capacity for the selected emulations. Isolation and protection against electrical faults are also required for use with industrial equipment.
+\subsection{I/O Compatibility and Peripheral Behaviour}
+The robot controller and the microcontroller use different electrical levels. The interface must accept 24\,V input signals and provide 24\,V outputs without connecting the microcontroller's low voltage pins directly to the field wiring. The eight inputs and eight outputs provide enough channels for the selected devices. The interface also needs electrical isolation and protection against faults before it can be connected to industrial equipment.
 
-Electrical compatibility alone is not enough to test a robot program. Each emulated peripheral must produce the signals expected by the controller in the correct order and report meaningful states, such as position, processing, completion, or an alarm. The Gripper and Machine emulations have different handshakes, so their behaviour and configurable cycle times must be represented separately. A manual I/O test is also needed to distinguish wiring or channel problems from errors in an emulation sequence.
+Electrical compatibility alone is not enough to test a robot program. Each emulated device must respond to the robot's requests in the expected order. It must also report useful information, such as position, processing state, completion, or an alarm. There is no single handshake for every device. Riflex expects a different signal sequence from a gripper than from a machine. A manual I/O test helps users tell the difference between a wiring problem and an error in an emulation program.
 
 \subsection{Standalone Operation and Physical Integration}
-The device is intended for use at a bench or robot cell without requiring an embedded development computer during normal operation. A user must be able to select an emulation program, adjust its settings, start or stop it, and understand its current state using the device itself. This calls for a local display and physical controls, with the I/O terminals accessible and clearly identified.
+The device needs to work at a bench or robot cell without an embedded development computer. Users need to select an emulation program, change its settings, start and stop it, and see its current state. A local display and physical controls provide this access. The display should also show the I/O signal states so users can find out whether unexpected Riflex behaviour comes from the wiring, the signal sequence, or the program state.
 
-The hardware must also be suitable for repeated connection and use outside a breadboard prototype. The enclosure needs to hold the boards and user controls, protect the assembled wiring during normal laboratory use, and leave the field terminals accessible. Firmware updates and hardware changes should remain possible without making routine operation dependent on opening the case.
+The hardware needs to be suitable for repeated use beyond a breadboard prototype. The enclosure should hold the boards and controls, protect the wiring during normal laboratory use, and leave the terminals accessible. Firmware updates and hardware changes should also be possible without making routine operation depend on opening the case.
 
-\subsection{Firmware Structure and Timing}
-The firmware has to coordinate the user interface, physical controls, shared I/O, and the active peripheral emulation. Since the programs use the same physical channels, only one emulation program should control the outputs at a time. Separating the low-level I/O interface from program-specific state and handshake logic makes the programs easier to switch, test, and extend.
+\subsection{Control Logic and Timing}
+The emulation programs need clear state models so they can respond consistently to robot requests. For each state, a program must define which requests are allowed and which feedback signals are active. This keeps the signal behaviour clear and makes the programs easier to test and extend.
 
-Timing matters because the robot controller waits for signal transitions during a cycle. The firmware must therefore process each emulation program repeatedly and manage delays without allowing display or menu activity to disrupt the I/O workflow. An RTOS can organize these concurrent responsibilities, but task priorities alone do not prove deterministic timing; timing must be assessed against the actual signal sequences and the intended controller workflow.
+All emulation programs use the same I/O channels, so the design must ensure that only the selected program controls the outputs. The timing logic must also continue to check incoming signals while movements and processing are in progress. Display updates should not delay these responses. The design therefore needs to separate device behaviour from user interface activity and use timing methods that do not block signal handling. Timing must be checked against the signal sequences and response windows expected by the robot controller.
 
-These considerations define the scope of the emulator: it can be evaluated as a tool for checking robot-program logic against the implemented I/O sequences, but not as a substitute for testing the physical mechanics or every possible peripheral configuration. They also lead to the design choices presented next: an industrial I/O interface, a locally operated enclosure, and modular firmware with one active emulation program at a time.
+\subsection{Gripper Behaviour}
+A gripper is a device mounted at the end of a robot arm. It grasps, holds, and releases a workpiece. In this emulation, the robot sends activate and deactivate requests, and the emulator reports the gripper's state. The gripper can close with or without a part. The emulator has no physical part sensor, so the user selects the expected result in the settings. This lets users test robot programs for both successful and unsuccessful grasping.
+
+The gripper has three states: \emph{idle}, \emph{closing}, and \emph{opening}. In the idle state, it stays in its current position and waits for a request. An activate request starts closing. When the closing movement is complete, the gripper returns to idle and reports that it is closed, with or without a part according to the selected setting. A deactivate request starts opening. When the opening movement is complete, the gripper returns to idle and reports that it is open. The robot program can wait for this position feedback while the gripper moves.
+
+Table \ref{tab:analysis-gripper-signals} shows the gripper signals. The two inputs request that the gripper close or open. The three outputs report whether it is open or closed, and whether a part is present when it is closed.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{c p{0.34\linewidth} c p{0.34\linewidth}}
+        \toprule
+        \multicolumn{2}{c}{\textbf{Input signals}} & \multicolumn{2}{c}{\textbf{Output signals}} \\
+        \textbf{PLC input} & \textbf{Request from the robot} & \textbf{PLC output} & \textbf{Feedback to the robot} \\
+        \midrule
+        1 & Activate (close) & 1 & Gripper open \\
+        2 & Deactivate (open) & 2 & Gripper closed with a part \\
+        & & 3 & Gripper closed without a part \\
+        \bottomrule
+    \end{tabular}
+    \caption{Gripper signals identified during the initial analysis}
+    \label{tab:analysis-gripper-signals}
+\end{table}
+
+\subsection{Machine Behaviour and Interlocks}
+The machine setup represents a guarded area with an access door and a workholding device that secures a part during processing. A robot arm loads and unloads parts through the door. The machine then processes each part, for example by machining it. The emulator represents the door, workholding, and process with digital signals. It does not reproduce the physical equipment or the machining itself.
+
+The machine uses eight inputs and eight outputs. The first four inputs request that the door and workholding open or close. The next two inputs select one of up to four programs. Another input resets an alarm, and the last input requests that the machine start a cycle. The outputs report the positions of the door and workholding, whether the machine is processing, when the cycle is complete, and whether an alarm has occurred. The robot uses the position signals to decide when it can load or unload a part. It uses the process and completion signals to manage the cycle. The alarm signal reports a rejected or interrupted cycle. This signal layout represents one example of a machine interface.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{c p{0.36\linewidth} c p{0.36\linewidth}}
+        \toprule
+        \textbf{Input} & \textbf{Request to emulator} & \textbf{Output} & \textbf{Feedback from emulator} \\
+        \midrule
+        1 & Request door open & 1 & Door open \\
+        2 & Request door close & 2 & Door closed \\
+        3 & Request workholding open & 3 & Workholding open \\
+        4 & Request workholding close & 4 & Workholding closed \\
+        5 & Program selection bit 1 & 5 & Processing \\
+        6 & Program selection bit 2 & 6 & Not processing \\
+        7 & Reset alarm & 7 & Cycle complete \\
+        8 & Program start & 8 & Machine alarm \\
+        \bottomrule
+    \end{tabular}
+    \caption{Machine I/O signal allocation}
+    \label{tab:analysis-machine-signals}
+\end{table}
+
+The robot program decides when to request each action. The emulator checks whether each request is allowed in the machine's current state and reports the result. The initial analysis identified four main constraints:
+\begin{itemize}
+    \item The process must not start while the door is open.
+    \item The workholding must be closed before processing can start.
+    \item The door must not be opened while processing is active.
+    \item The workholding must not be opened while processing is active.
+\end{itemize}
+If an alarm occurs, the machine stops the process and does not report successful completion. It also stops any door or workholding movement. While the alarm remains active, the machine ignores all inputs except the alarm reset. The alarm must be reset before another cycle can start. These rules help test machine behaviour. They are not safety functions and do not replace the safety systems on a physical machine.
+
+In a typical cycle, the robot first requests that the door open. It enters the machine and places a part in the workholding. The robot then requests that the workholding and door close. Once the constraints are met, the robot selects and starts a process. After the simulated process is complete, the emulator reports completion. The robot can then request that the door open, enter the machine, release the workholding, and remove the part. The same cycle repeats for the next part.
+
+The initial analysis also suggested fault tests for a door or workholding stuck in position, a machine that does not start after a request, and a general machine alarm. These are possible future tests, not features that are all included in the final firmware. They could help users check whether a robot program detects missing feedback, handles timeouts, and follows its recovery procedure. An emergency stop was also noted as a possible machine feature. Its signals and safety requirements would need to be defined separately. The emulator must not replace a safety system or emergency stop circuit.
+
+\subsection{Configuration and Timing}
+The initial feature analysis listed settings that could make the emulator useful with different grippers, machine layouts, and robot programs. Table \ref{tab:analysis-machine-options} records the machine options and their suggested defaults. It does not mean that every option is available in the final firmware. The implementation chapter describes the settings included in the finished programs.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{p{0.20\linewidth}p{0.49\linewidth}p{0.22\linewidth}}
+        \toprule
+        \textbf{Feature} & \textbf{Options identified} & \textbf{Suggested default} \\
+        \midrule
+        Door & Optional, with static or pulse control. Feedback can show both positions, only open, only closed, or neither. Set the initial position and travel time from 0 to 60\,s. & Present, closed, static, both positions, 2\,s \\
+        Workholding & Optional, with static or pulse control. Feedback can show both positions, only open, only closed, or neither. Set the initial position and travel time from 0 to 60\,s. A part sensor can also be enabled. & Present, closed, static, both positions, 1\,s, sensor off \\
+        Program selection & Two bits can select up to four programs. A cycle can start when a nonzero program is selected or when a separate start input is active. & Two bits, start on program selection \\
+        Process feedback & Show processing, not processing, or both states. & Processing \\
+        Process timing & Set a start delay from 0 to 30\,s and a cycle time from 1 to 3600\,s. Each program can have a separate cycle time. & 0.5\,s delay, 15\,s cycle \\
+        Completion & Use a steady signal, a pulse, or no completion signal. & Pulse \\
+        Signal convention & Set signals to active high or active low. Use a steady signal or a pulse where needed. & Not specified \\
+        \bottomrule
+    \end{tabular}
+    \caption{Machine configuration options recorded in the initial feature analysis}
+    \label{tab:analysis-machine-options}
+\end{table}
+
+Timing matters because the robot controller may wait only for a set time for the gripper, door, workholding, or process to respond. The gripper's opening and closing times should be configurable. Machine travel times, start delay, and cycle duration should also be adjustable to match Riflex or to represent devices with different response times. Signal polarity and feedback options help match the controller's signal convention. A pulse can mark a change of state. A steady signal can show that a position or process state remains active. The settings must match the robot program or it may time out or read a state incorrectly.
+
+These points set the design criteria for the next section. The system needs an interface for the controller's 24 V signals, local controls and status for the user, and separate emulation programs that share the I/O channels without conflicting. Its timing and state logic must also follow the signal sequences and constraints identified above. These criteria guide the system architecture and component choices.
 
 
 
@@ -174,7 +262,7 @@ These considerations define the scope of the emulator: it can be evaluated as a 
 \section{Design}
 
 \subsection{System-Level Architecture}
-The analysis identifies three linked design needs: safe 24V interfacing, standalone operation, and modular emulation logic that shares the I/O channels without conflicting output control. Figure \ref{fig:system_overview} shows how the selected hardware is organized around the microcontroller; the following sections describe the components and software architecture in detail.
+The analysis leads to three design needs: a suitable 24 V I/O interface, standalone operation, and modular emulation programs that share the channels without conflicting output control. Figure \ref{fig:system_overview} shows the system architecture selected to meet these needs. The following sections describe the hardware and software design.
 
 \begin{figure}[H]
 \centering
