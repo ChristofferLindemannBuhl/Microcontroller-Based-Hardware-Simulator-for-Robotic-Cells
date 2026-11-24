@@ -19,6 +19,8 @@
 \usepackage{listings}
 \usepackage{booktabs}
 \usepackage{longtable}
+\usepackage{setspace}
+\setstretch{1.15}
 
 \titleformat{\paragraph}{\normalfont\normalsize\bfseries}{\theparagraph}{1em}{}
 \titlespacing*{\paragraph}{0pt}{3.25ex plus 1ex minus .2ex}{1.5ex plus .2ex}
@@ -158,7 +160,7 @@ Electrical compatibility alone is not enough to test a robot program. Each emula
 \subsection{Standalone Operation and Physical Integration}
 The device needs to work at a bench or robot cell without an embedded development computer. Users need to select an emulation program, change its settings, start and stop it, and see its current state. A local display and physical controls provide this access. The display should also show the I/O signal states so users can find out whether unexpected Riflex behaviour comes from the wiring, the signal sequence, or the program state.
 
-The hardware needs to be suitable for repeated use beyond a breadboard prototype. The enclosure should hold the boards and controls, protect the wiring during normal laboratory use, and leave the terminals accessible. Firmware updates and hardware changes should also be possible without making routine operation depend on opening the case.
+The hardware needs to be suitable for repeated use beyond a breadboard prototype. The enclosure should hold the boards and controls, protect the wiring during normal laboratory use, and leave the terminals accessible. Firmware updates should also be possible without making routine operation depend on opening the case.
 
 \subsection{Control Logic and Timing}
 The emulation programs need clear state models so they can respond consistently to robot requests. For each state, a program must define which requests are allowed and which feedback signals are active. This keeps the signal behaviour clear and makes the programs easier to test and extend.
@@ -190,9 +192,9 @@ Table \ref{tab:analysis-gripper-signals} shows the gripper signals. The two inpu
 \end{table}
 
 \subsection{Machine Behaviour and Interlocks}
-The machine setup represents a guarded area with an access door and a workholding device that secures a part during processing. A robot arm loads and unloads parts through the door. The machine then processes each part, for example by machining it. The emulator represents the door, workholding, and process with digital signals. It does not reproduce the physical equipment or the machining itself.
+The machine setup represents an area with an access door and a workholding device that secures a part during processing. A robot arm loads and unloads parts through the door. The machine then processes each part, for example by machining it. The emulator represents the door, workholding, and process with digital signals. It does not reproduce the physical equipment or the machining itself.
 
-The machine uses eight inputs and eight outputs. The first four inputs request that the door and workholding open or close. The next two inputs select one of up to four programs. Another input resets an alarm, and the last input requests that the machine start a cycle. The outputs report the positions of the door and workholding, whether the machine is processing, when the cycle is complete, and whether an alarm has occurred. The robot uses the position signals to decide when it can load or unload a part. It uses the process and completion signals to manage the cycle. The alarm signal reports a rejected or interrupted cycle. This signal layout represents one example of a machine interface.
+The machine uses eight inputs and eight outputs. The first four inputs request that the door and workholding open or close. The next two inputs select one of up to three programs. Another input resets an alarm, and the last input requests that the machine start a cycle. The outputs report the positions of the door and workholding, whether the machine is processing, when the cycle is complete, and whether an alarm has occurred. The robot uses the position signals to decide when it can load or unload a part. It uses the process and completion signals to manage the cycle. The alarm signal reports a rejected or interrupted cycle. This signal layout represents one example of a machine interface.
 
 \begin{table}[H]
     \centering
@@ -226,29 +228,44 @@ If an alarm occurs, the machine stops the process and does not report successful
 
 In a typical cycle, the robot first requests that the door open. It enters the machine and places a part in the workholding. The robot then requests that the workholding and door close. Once the constraints are met, the robot selects and starts a process. After the simulated process is complete, the emulator reports completion. The robot can then request that the door open, enter the machine, release the workholding, and remove the part. The same cycle repeats for the next part.
 
-The initial analysis also suggested fault tests for a door or workholding stuck in position, a machine that does not start after a request, and a general machine alarm. These are possible future tests, not features that are all included in the final firmware. They could help users check whether a robot program detects missing feedback, handles timeouts, and follows its recovery procedure. An emergency stop was also noted as a possible machine feature. Its signals and safety requirements would need to be defined separately. The emulator must not replace a safety system or emergency stop circuit.
-
 \subsection{Configuration and Timing}
-The initial feature analysis listed settings that could make the emulator useful with different grippers, machine layouts, and robot programs. Table \ref{tab:analysis-machine-options} records the machine options and their suggested defaults. It does not mean that every option is available in the final firmware. The implementation chapter describes the settings included in the finished programs.
+The analysis identified settings that allow users to adapt the gripper and machine emulations to different devices and robot programs. Table \ref{tab:analysis-gripper-settings} summarizes the gripper settings, while Table \ref{tab:analysis-machine-settings} summarizes the machine settings and suggested defaults.
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{p{0.28\linewidth}p{0.43\linewidth}p{0.20\linewidth}}
+        \toprule
+        \textbf{Gripper setting} & \textbf{Options} & \textbf{Suggested default} \\
+        \midrule
+        Start position & Open or closed. & Open \\
+        Part state when closed & With a part or without a part. & Without a part \\
+        Opening time & 1, 2, 5, 10, or 20\,s. & 2\,s \\
+        Closing time & 1, 2, 5, 10, or 20\,s. & 2\,s \\
+        \bottomrule
+    \end{tabular}
+    \caption{Gripper settings considered in the analysis}
+    \label{tab:analysis-gripper-settings}
+\end{table}
 
 \begin{table}[H]
     \centering
     \small
     \begin{tabular}{p{0.20\linewidth}p{0.49\linewidth}p{0.22\linewidth}}
         \toprule
-        \textbf{Feature} & \textbf{Options identified} & \textbf{Suggested default} \\
+        \textbf{Machine setting} & \textbf{Options} & \textbf{Suggested default} \\
         \midrule
         Door & Optional, with static or pulse control. Feedback can show both positions, only open, only closed, or neither. Set the initial position and travel time from 0 to 60\,s. & Present, closed, static, both positions, 2\,s \\
         Workholding & Optional, with static or pulse control. Feedback can show both positions, only open, only closed, or neither. Set the initial position and travel time from 0 to 60\,s. A part sensor can also be enabled. & Present, closed, static, both positions, 1\,s, sensor off \\
-        Program selection & Two bits can select up to four programs. A cycle can start when a nonzero program is selected or when a separate start input is active. & Two bits, start on program selection \\
+        Program selection & Two bits can select up to three programs. A cycle can start when a nonzero program is selected or when a separate start input is active. & Two bits, start on program selection \\
         Process feedback & Show processing, not processing, or both states. & Processing \\
         Process timing & Set a start delay from 0 to 30\,s and a cycle time from 1 to 3600\,s. Each program can have a separate cycle time. & 0.5\,s delay, 15\,s cycle \\
         Completion & Use a steady signal, a pulse, or no completion signal. & Pulse \\
         Signal convention & Set signals to active high or active low. Use a steady signal or a pulse where needed. & Not specified \\
         \bottomrule
     \end{tabular}
-    \caption{Machine configuration options recorded in the initial feature analysis}
-    \label{tab:analysis-machine-options}
+    \caption{Machine settings considered in the analysis}
+    \label{tab:analysis-machine-settings}
 \end{table}
 
 Timing matters because the robot controller may wait only for a set time for the gripper, door, workholding, or process to respond. The gripper's opening and closing times should be configurable. Machine travel times, start delay, and cycle duration should also be adjustable to match Riflex or to represent devices with different response times. Signal polarity and feedback options help match the controller's signal convention. A pulse can mark a change of state. A steady signal can show that a position or process state remains active. The settings must match the robot program or it may time out or read a state incorrectly.
