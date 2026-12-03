@@ -5,8 +5,8 @@ and PLC-style digital input/output. Each menu item is a separate simulation
 program that runs while its item screen is active.
 
 For operating instructions, controls, program settings, and troubleshooting,
-see the [User Manual](./USER_MANUAL.md). This README focuses on developing,
-building, flashing, and extending the firmware.
+see the [User Manual](./Documentation/USER_MANUAL.md). This README focuses on
+developing, building, flashing, and extending the firmware.
 
 ## Hardware
 

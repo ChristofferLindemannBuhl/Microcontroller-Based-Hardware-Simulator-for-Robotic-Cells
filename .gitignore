@@ -2,7 +2,8 @@ build
 mx.scratch
 !.settings
 
-/Documentation
+/Documentation/*
+!/Documentation/USER_MANUAL.md
 .vscode/
 .settings/
 .mxproject
