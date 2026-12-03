@@ -206,7 +206,8 @@ static uint8_t Controller_HandleHorizontalInput(JoystickDirection_t direction)
 
         if (active_screen == MENU_SCREEN_ITEM) {
             // Suspend the active program, then clear its outputs before leaving.
-            ProgramRun_Stop();
+            ProgramRun_Stop();  //This generally just suspends the task
+            // Each emulation program has its own stop function aswell
             switch ((ProgramId_t)item_selected) {
                 case PROGRAM_MACHINE:
                     Machine_Stop();

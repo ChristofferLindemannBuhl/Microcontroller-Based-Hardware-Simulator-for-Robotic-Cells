@@ -33,30 +33,38 @@ static uint8_t ProgramSettings_Validate(ProgramId_t program, uint8_t setting)
 /** Validate setting definitions and initialize every setting to its default option. */
 void ProgramSettings_Init(void)
 {
+    // Visit each program; its definition list and setting count come from program_setting_lists.
     for (uint8_t program = 0; program < PROGRAM_COUNT; program++) {
         const ProgramSettingList_t list = program_setting_lists[program];
 
+        // Reject empty lists and counts that cannot fit in selected_options.
         if (list.count == 0 || list.count > PROGRAM_SETTINGS_MAX_COUNT) {
             Error_Handler();
             return;
         }
 
+        // Validate and initialize each setting belonging to this program.
         for (uint8_t setting = 0; setting < list.count; setting++) {
+            // This points to the constant descriptor; the selected option is stored separately.
             const ProgramSettingDescriptor_t *descriptor = &list.settings[setting];
 
-            // Reject incomplete definitions before making them available to callers.
+            // A setting needs a name, options, at least one choice, and a valid default index.
             if (descriptor->name == NULL || descriptor->options == NULL ||
                 descriptor->option_count == 0 ||
                 descriptor->default_option >= descriptor->option_count) {
                 Error_Handler();
                 return;
             }
+
+            // Every option must have a label so the menu can display it.
             for (uint8_t option = 0; option < descriptor->option_count; option++) {
                 if (descriptor->options[option].label == NULL) {
                     Error_Handler();
                     return;
                 }
             }
+
+            // Start this program's setting at its declared default option.
             selected_options[program][setting] = descriptor->default_option;
         }
     }

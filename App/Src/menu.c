@@ -45,7 +45,7 @@ void Menu_Init(){
 /** Pack the current menu selection and enqueue it for the menu task. */
 void Menu_SendUpdate(uint8_t screen, int item, uint8_t selected_setting, uint8_t editing, uint8_t draft_option, MachineSettingsGroup_t machine_group)
 {
-    // Keep the display state in the existing 16-bit queue message.
+    // Pack the display state into a 32-bit queue message.
     uint32_t view_state = (uint32_t)(item & 0x03)
                         | ((uint32_t)selected_setting << 2)
                         | ((uint32_t)draft_option << 10)

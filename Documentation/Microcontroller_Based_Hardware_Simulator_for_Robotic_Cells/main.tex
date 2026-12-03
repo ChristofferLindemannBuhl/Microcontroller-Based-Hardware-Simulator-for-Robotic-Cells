@@ -99,7 +99,7 @@ RiACT Robotics develops software for robots, including Riflex, a simulation prog
     \caption{Riflex simulation environment}
     \label{fig:riflex1}
 \end{figure}
-Figure \ref{fig:riflex1} depicts a typical simulation environement of a robotic arm with a gripper and a machine. In the picture there are 2 tables. One with red parts and one with yellow parts. The red parts symbolize the parts before being machined and the yellow parts is the processed parts. A typical cycle consists of the arm gripping a yellow piece and putting it inside the machine. When the part has been processed, the arm grips the finished piece and puts it on the other table. This flow continues until all parts are processed.
+Figure \ref{fig:riflex1} depicts a typical simulation environement of a robotic arm with a gripper and a machine. In the picture there are 2 tables. One with red parts and one with yellow parts. The red parts symbolize the parts before being machined and the yellow parts is the processed parts. A typical cycle consists of the arm gripping a yellow piece and putting it inside the machine. When the part has been processed, the arm grips the finished piece and puts it on the other table. This flow continues until all parts are processed. A video demonstration of the working emulator is available in Appendix~\ref{demo}.
 
 %--------------------------------------------------------------------------------------------------
 
@@ -689,7 +689,7 @@ if the door opens while the machine is processing, the emulation reports an
 error and stops the cycle until the error is reset. This behaviour represents
 how a real machine can prevent operation when an unsafe condition occurs.
 
-For a demonstration of this cycle refer to appendix x.
+For a demonstration of this cycle refer to appendix \ref{demo} for a video demo.
 
 
 
@@ -1094,7 +1094,7 @@ uint8_t screen = (uint8_t)(msg >> 24);
 \label{settings}
 Bits 21--2 form a 20-bit settings field. From most to least significant, it contains the machine settings group, edit state, draft option index, and selected setting-row index. The group is only used by the Machine program. The option and row values are zero-based indices, so their meaning depends on the selected program and, for Machine, the active settings group. In the diagram, each index occupies 8 bit positions. 8 bits can represent $2^8 = 256$ different values, from 0 to 255; this is the field's capacity, not the number of options or rows currently used. Using 8 bits allows us to easily implement more settings if needed.
 
-\begin{centre}
+\begin{center}
 \small
 \textbf{Bit layout of the settings field (bits 21--2)}
 
@@ -1113,7 +1113,7 @@ Bits 21--2 form a 20-bit settings field. From most to least significant, it cont
 \multicolumn{8}{c|}{Setting-row index} \\
 \hline
 \end{tabular}
-\end{centre}
+\end{center}
 
 \begin{table}[H]
     \centering
@@ -1789,6 +1789,9 @@ The research question can therefore be answered that the emulator is suitable fo
 
 Future work should include instrument-based timing measurements and repeated cycle testing, independent safety and EMC validation, fault-state emulation, and support for additional peripheral types. These additions would increase confidence in deterministic real-time behaviour and expand the range of robot programs that can be validated before physical commissioning.
 
+\section{AI Disclosure}
+
+
 
 \appendix
 \section{VNI8200XP SPI output packet}
@@ -1805,6 +1808,10 @@ Here, $\oplus$ denotes exclusive OR. In the parity byte, bits 3--0 are ordered a
 
 For example, an output byte of \texttt{0xA5} has the bit pattern \texttt{10100101}. This gives $P_0=0$, $P_1=0$, $P_2=0$, and $nP_0=1$, so the parity byte is \texttt{0x01}. The resulting two-byte SPI packet is therefore \texttt{A5 01}. The corresponding implementation is \texttt{VNI8200XP\_PreparePacket()} in \texttt{plc\_io.c}.
 
+\section{Video Demo}
+\label{demo}
+
+A demonstration of the machine emulation program: \href{https://youtu.be/uZ0fmZe0J8s}{Demo} (\url{https://youtu.be/uZ0fmZe0J8s}).
 
 \bibliographystyle{alpha}
 \bibliography{sample}

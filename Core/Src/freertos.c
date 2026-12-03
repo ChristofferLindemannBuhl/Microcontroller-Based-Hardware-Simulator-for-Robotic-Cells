@@ -333,27 +333,35 @@ void StartProgramRunTask(void *argument)
 /* Private application code --------------------------------------------------*/
 /* USER CODE BEGIN Application */
 
+/** Select and initialize a program, then resume the program runner task. */
 void ProgramRun_Start(ProgramId_t program)
 {
+  // Reject invalid program IDs or a runner task that was not created.
   if (program < PROGRAM_MACHINE || program >= PROGRAM_COUNT ||
       ProgramRunTaskHandle == NULL) {
     Error_Handler();
     return;
   }
 
+  // The runner initializes this program before processing it.
   program_selected = program;
   program_needs_init = 1;
+  // Discard button events from before the program was started.
   (void)Button_TakeProgramEvents();
 
+  // Wake the suspended runner so it can initialize and process the program.
   if (osThreadResume(ProgramRunTaskHandle) != osOK) {
     Error_Handler();
   }
 }
 
+/** Clear pending program-button events and suspend the program runner task. */
 void ProgramRun_Stop(void)
 {
+  // Prevent stale button events from being handled if a program starts again.
   (void)Button_TakeProgramEvents();
 
+  // Pause program processing; the caller separately invokes the program's Stop function.
   if (ProgramRunTaskHandle == NULL ||
       osThreadSuspend(ProgramRunTaskHandle) != osOK) {
     Error_Handler();
